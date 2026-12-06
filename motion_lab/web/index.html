@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1010">
+  <meta name="description" content="A collection of films derived from mathematical motion, with linked 2D shadows, spatial trajectories and four-dimensional projections.">
+  <title>Hyperspace Motion Lab</title>
+  <style>/* INLINE_CSS */</style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the featured study</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="identity" href="#" aria-label="Hyperspace Motion Lab home">
+        <span class="identity-mark" aria-hidden="true"><i></i></span>
+        <span>Hyperspace <span class="identity-secondary">Motion Lab</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#catalog">Film library</a>
+        <a id="offline-download" class="offline-link" href="hyperspace-motion-lab-offline.zip" download>Offline bundle</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="main-shell">
+    <section class="featured" aria-labelledby="film-title">
+      <div class="featured-bar">
+        <div class="view-switch" role="group" aria-label="Study view">
+          <button id="show-film" type="button" aria-controls="film-panel" aria-pressed="true">Film</button>
+          <button id="show-projection" type="button" aria-controls="projection-panel" aria-pressed="false">Projection studio</button>
+        </div>
+        <p class="recording-spec">10 seconds <span aria-hidden="true">·</span> 30 fps</p>
+      </div>
+
+      <div class="featured-body">
+        <div class="featured-view">
+          <section id="film-panel" class="film-panel" aria-label="Mathematical film">
+            <div class="video-stage">
+              <video id="film-video" controls playsinline preload="metadata" aria-label="Selected mathematical motion film">
+                This browser cannot play the film inline.
+              </video>
+            </div>
+            <div class="film-actions" aria-label="Film actions">
+              <button id="film-replay" type="button" class="button secondary">Replay</button>
+              <a id="film-download" class="button download" download>Download film</a>
+            </div>
+          </section>
+
+          <section id="projection-panel" class="projection-panel" aria-label="Projection studio" hidden>
+            <div class="projection-controls" role="group" aria-label="Projection controls">
+              <div class="slider-field">
+                <div class="slider-heading">
+                  <label for="projection-time">Time</label>
+                  <output id="projection-time-label" for="projection-time">0.00 s</output>
+                </div>
+                <input id="projection-time" type="range" min="0" max="1" step="0.001" value="0">
+              </div>
+              <div class="slider-field">
+                <div class="slider-heading">
+                  <label for="projection-angle">4D rotation</label>
+                  <output id="projection-angle-label" for="projection-angle">0°</output>
+                </div>
+                <input id="projection-angle" type="range" min="-90" max="90" step="1" value="0">
+              </div>
+              <div class="select-field">
+                <label for="projection-plane">Rotation plane</label>
+                <select id="projection-plane">
+                  <option value="xw">X–W plane</option>
+                  <option value="yw">Y–W plane</option>
+                  <option value="zw">Z–W plane</option>
+                </select>
+              </div>
+              <button id="projection-reset" type="button" class="button secondary">Reset view</button>
+            </div>
+            <div class="section-controls">
+              <label class="section-checkbox"><input id="projection-slice" type="checkbox"> Show a W′ section</label>
+              <label><span>Section offset</span><input id="projection-slice-depth" type="range" min="-100" max="100" value="0" disabled><output id="projection-slice-label" for="projection-slice-depth">0.00</output></label>
+            </div>
+            <div class="projection-grid">
+              <figure class="projection-card projection-card-main">
+                <figcaption>Rotated 4D projection</figcaption>
+                <canvas id="plot-4d" role="img" aria-label="Rotation in four coordinates projected down to three dimensions"></canvas>
+              </figure>
+              <figure class="projection-card">
+                <figcaption>X′–Y′ shadow on a 3D plane</figcaption>
+                <canvas id="plot-2d" role="img" aria-label="The matching two-coordinate projection placed on a plane in three-dimensional space"></canvas>
+              </figure>
+              <figure class="projection-card">
+                <figcaption>Spatial view</figcaption>
+                <canvas id="plot-3d" role="img" aria-label="Matching three-dimensional view"></canvas>
+              </figure>
+            </div>
+            <p id="projection-status" class="projection-status" aria-live="polite"></p>
+          </section>
+        </div>
+
+        <article class="film-detail" aria-labelledby="film-title">
+          <p id="film-category" class="film-category"></p>
+          <h1 id="film-title">Mathematical motion</h1>
+          <p id="film-subtitle" class="film-subtitle"></p>
+          <p id="film-description" class="film-description"></p>
+          <dl class="film-facts">
+            <div>
+              <dt>Governing rule</dt>
+              <dd id="film-formula" class="film-formula"></dd>
+            </div>
+            <div>
+              <dt>Invariant or check</dt>
+              <dd id="film-invariant"></dd>
+            </div>
+            <div>
+              <dt>Coordinates</dt>
+              <dd id="film-axes"></dd>
+            </div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <section id="catalog" class="catalog" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <h2 id="catalog-title">Film library</h2>
+        <div id="category-filters" class="category-filters" role="group" aria-label="Filter films by category"></div>
+      </div>
+      <div id="gallery" class="film-grid"></div>
+    </section>
+
+    <noscript><p class="offline-note">Enable JavaScript to select a film or explore its projections.</p></noscript>
+  </main>
+
+  <script id="motion-data" type="application/json">/* INLINE_DATA */</script>
+  <script>/* INLINE_JS */</script>
+</body>
+</html>
