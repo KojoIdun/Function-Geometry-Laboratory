@@ -1,0 +1,169 @@
+.projection-grid:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.projection-grid-filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem 1rem;
+  padding: .75rem clamp(.8rem, 3vw, 2rem) 1rem;
+  border-bottom: 1px solid var(--panel-stroke, #343944);
+}
+
+.projection-grid-field {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  font-size: .78rem;
+}
+
+.projection-grid-field:first-child {
+  flex: 1 1 15rem;
+  max-width: 28rem;
+}
+
+.projection-grid-search,
+.projection-grid-family-picker {
+  min-height: 2.45rem;
+  max-width: 100%;
+  padding: .4rem .65rem;
+  border: 1px solid var(--panel-stroke, #424752);
+  border-radius: .35rem;
+  background: var(--panel-fill, #15181e);
+  color: inherit;
+  font: inherit;
+}
+
+.projection-grid-status {
+  margin: 0 0 .64rem auto;
+  color: var(--secondary-text, #a6aab3);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.projection-grid-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.projection-grid-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.projection-grid-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: clamp(.5rem, 1.25vw, .9rem);
+  padding: 1rem clamp(.8rem, 3vw, 2rem) 2rem;
+}
+
+.projection-grid-tile {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--panel-stroke, #343944);
+  border-radius: .45rem;
+  background: var(--panel-fill, #15181e);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.projection-grid-tile:hover,
+.projection-grid-tile[aria-current="true"] {
+  border-color: var(--accent, #9baeed);
+}
+
+.projection-grid-tile:focus-visible {
+  outline: 2px solid var(--accent, #9baeed);
+  outline-offset: 2px;
+}
+
+.projection-grid-thumbnail {
+  display: block;
+  width: 100%;
+  height: clamp(5.75rem, 13vw, 10rem);
+  background: radial-gradient(ellipse at center, #222b3c, #151a24 70%);
+}
+
+.projection-grid-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: baseline;
+  gap: .2rem .45rem;
+  width: 100%;
+  min-height: 3.7rem;
+  padding: .55rem .65rem;
+  box-sizing: border-box;
+  border-top: 1px solid var(--panel-stroke, #343944);
+  line-height: 1.23;
+}
+
+.projection-grid-family {
+  font-size: .83rem;
+  font-weight: 600;
+}
+
+.projection-grid-title {
+  grid-area: 2 / 1 / auto / -1;
+  overflow-wrap: anywhere;
+  color: var(--secondary-text, #a6aab3);
+  font-size: .73rem;
+}
+
+.projection-grid-id {
+  grid-area: 1 / 2;
+  color: var(--secondary-text, #a6aab3);
+  font-size: .68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.projection-grid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.projection-grid-empty {
+  margin: .3rem clamp(.8rem, 3vw, 2rem);
+  color: var(--secondary-text, #a6aab3);
+}
+
+@media (max-width: 34rem) {
+  .projection-grid-filters {
+    align-items: start;
+  }
+
+  .projection-grid-field {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .projection-grid-field:first-child {
+    flex-basis: 10rem;
+  }
+
+  .projection-grid-status {
+    align-self: end;
+  }
+
+  .projection-grid-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  }
+}
