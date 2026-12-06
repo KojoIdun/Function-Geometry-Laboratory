@@ -1,7 +1,7 @@
-import { createRenderer } from './renderer.mjs';
+import { createRenderer } from './rebuild/renderer.mjs';
 
 const THUMBNAIL_SAMPLES = 2304;
-const THUMBNAIL_FRAME_MS = 90;
+const THUMBNAIL_FRAME_MS = 16;
 
 function element(tag, className, content) {
   const node = document.createElement(tag);
@@ -71,7 +71,6 @@ export function createGrid({ host, catalog, rendererModels, getClock, onChoose }
   let renderer;
   let frame = 0;
   let lastFrame = -Infinity;
-  let lastClock;
   let selected = -1;
   let open = false;
   let hasOpened = false;
@@ -136,10 +135,9 @@ export function createGrid({ host, catalog, rendererModels, getClock, onChoose }
   function animate(now) {
     if (!open) return;
     const clock = getClock();
-    if (dirty || (clock !== lastClock && now - lastFrame >= THUMBNAIL_FRAME_MS)) {
+    if (dirty || now - lastFrame >= THUMBNAIL_FRAME_MS) {
       drawVisible(clock);
       lastFrame = now;
-      lastClock = clock;
       dirty = false;
     }
     frame = requestAnimationFrame(animate);

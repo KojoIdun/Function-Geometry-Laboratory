@@ -1,14 +1,14 @@
-import { catalog } from './catalog.mjs';
+import { catalog, defaultSlice } from './rebuild/catalog.mjs';
 import { createGrid } from './grid.mjs';
-import { defaultSlice } from './projection.mjs';
-import { createRenderer } from './renderer.mjs';
-import { getModel, measure } from './scene.mjs';
+import { createRenderer } from './rebuild/renderer.mjs';
+import { getModel, measure } from './rebuild/scene.mjs';
 
 const elements = Object.fromEntries([
   'gallery', 'universe', 'object-title', 'object-family', 'object-index', 'previous', 'next',
   'pause', 'phase', 'speed', 'deform', 'slice', 'slice-width', 'mode', 'atlas', 'phase-value',
   'depth-value', 'population-value', 'source-symmetry', 'spatial-symmetry', 'diagram',
   'object-formula', 'plate', 'reset-slice', 'grid-toggle', 'grid-view', 'projection-status',
+  'atlas-dimension', 'deform-label', 'geometry-count-label',
 ].map(id => [id, document.getElementById(id)]));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (value, lower, upper) => Math.max(lower, Math.min(upper, value));
@@ -19,8 +19,9 @@ const defaultWidth = Number(elements['slice-width'].value);
 const keyTransitions = new Map([['ArrowLeft', -1], ['ArrowRight', 1]]);
 
 let renderer;
-let position = 0;
-let target = 0;
+const featured = catalog.findIndex(item => item.id === '404');
+let position = Math.max(0, featured);
+let target = position;
 let selectedIndex = -1;
 let clock = 0;
 let paused = reducedMotion.matches;
@@ -73,6 +74,9 @@ function select(index) {
   elements['source-symmetry'].textContent = item.sourceSymmetry;
   elements['spatial-symmetry'].textContent = item.spatialSymmetry;
   elements.atlas.value = String(index);
+  elements['atlas-dimension'].textContent = item.dimension === 5 ? '5D → 4D → 3D' : '4D → 3D';
+  elements['deform-label'].textContent = item.field ? 'Section tilt' : '4D rotation';
+  elements['geometry-count-label'].textContent = item.lineOnly ? 'Segments' : 'Faces';
   setViewSelect(item);
 }
 
@@ -206,15 +210,9 @@ function report(timestamp, entry) {
   elements['depth-value'].textContent = mode === 'section'
     ? stats.center.toFixed(2)
     : `${stats.minimum.toFixed(2)} / ${stats.maximum.toFixed(2)}`;
-  const total = mode === 'section' ? stats.count : Array.from(stats.histogram).reduce((sum, value) => sum + value, 0);
+  const total = stats.count;
   elements['population-value'].textContent = total.toLocaleString();
   renderHistogram(stats, mode);
-}
-
-function addRenderable(entries, entry) {
-  // The full shadow gives context even when the selected band has no samples.
-  if (entry.mode === 'section') entries.push({ ...entry, mode: 'projection', opacity: entry.opacity * 0.15 });
-  entries.push(entry);
 }
 
 function drawGallery(timestamp) {
@@ -244,17 +242,17 @@ function drawGallery(timestamp) {
     const opacity = 0.36 + 0.64 * proximity;
     const entry = { model, item, phase, strength, stats, x, y, scale, opacity, mode, level };
     if (main) focused = entry;
-    else addRenderable(renderables, entry);
+    else renderables.push(entry);
   }
   if (focused) {
-    addRenderable(renderables, focused);
+    renderables.push(focused);
     report(timestamp, focused);
   }
   renderer.draw(renderables);
 }
 
 function frame(timestamp) {
-  const elapsed = previousFrame === null ? 0 : Math.min(0.05, (timestamp - previousFrame) / 1000);
+  const elapsed = previousFrame === null ? 0 : Math.min(0.25, (timestamp - previousFrame) / 1000);
   previousFrame = timestamp;
   if (!paused && !scrubbing) clock += elapsed * Number(elements.speed.value);
   if (!gridOpen) {
@@ -300,10 +298,9 @@ async function savePlate() {
     const times = item.keyframes?.length === 3 ? item.keyframes : [0, 0.33, 0.67];
     for (const [index, phase] of times.entries()) {
       const level = sliceOverride ?? defaultSlice(item, phase);
+      const state = measure(model, item, phase, strength, level, band);
+      capture.draw([{ model, item, phase, strength, stats:state, x:panelWidth/2, y:panelHeight/2, scale:168, opacity:1, mode }]);
       const stats = measure(model, item, phase, strength, level, band);
-      const entries = [];
-      addRenderable(entries, { model, item, phase, strength, stats, x: panelWidth / 2, y: panelHeight / 2, scale: 188, opacity: 1, mode });
-      capture.draw(entries);
       const x = panelWidth * index;
       context.drawImage(canvas, x, 62, panelWidth, panelHeight);
       context.fillStyle = '#bdcbea';
@@ -421,9 +418,10 @@ window.addEventListener('keydown', event => {
 
 makeAtlasOptions();
 setPaused(paused);
-select(0);
+select(indexAt(position));
 try {
-  renderer = createRenderer(elements.universe);
+  renderer = createRenderer(elements.universe, { opaqueBackground:true });
+  if (renderer.software) elements.gallery.dataset.softwareRenderer = "";
   elements.gallery.dataset.renderBackend = renderer.backend;
   resize();
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(elements.universe);

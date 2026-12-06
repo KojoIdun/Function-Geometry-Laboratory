@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050713">
-  <meta name="description" content="An animated atlas of 500 symmetric mathematical objects projected from five dimensions into three.">
+  <meta name="description" content="An animated atlas of 500 four- and five-dimensional constructions with topology-changing sections and surfaces.">
   <title>Projection Atlas</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./grid.css">
 </head>
 <body>
-<main id="gallery" aria-label="5D Projection Atlas">
+<main id="gallery" aria-label="Projection Atlas">
   <canvas id="universe" tabindex="0" aria-label="Animated mathematical objects" aria-describedby="gallery-help">
     The animated geometry viewer requires canvas support.
   </canvas>
@@ -21,14 +22,14 @@
       <span class="atlas-mark" aria-hidden="true"><i></i><i></i><i></i></span>
       <div>
         <p class="atlas-name">Projection Atlas</p>
-        <p class="atlas-path" aria-label="Five dimensions to four dimensions to three dimensions">5D <span>→</span> 4D <span>→</span> 3D</p>
+        <p class="atlas-path" id="atlas-dimension">4D / 5D → 3D</p>
       </div>
     </div>
     <div class="topbar-actions">
       <label class="atlas-picker glass">
         <span>Object</span>
         <select id="atlas" aria-label="Jump to a mathematical object">
-          <option value="0">001 · Staggered orbit hull</option>
+          <option>Loading constructions</option>
         </select>
       </label>
       <button type="button" id="grid-toggle" class="glass grid-toggle" aria-controls="grid-view" aria-pressed="false">Browse grid</button>
@@ -44,10 +45,10 @@
     <section class="object-info" aria-label="Selected object">
       <div class="object-name" aria-live="polite" aria-atomic="true">
         <div class="object-context">
-          <span id="object-index">001 / 500</span>
-          <span id="object-family">Staggered orbit hulls</span>
+          <span id="object-index"></span>
+          <span id="object-family"></span>
         </div>
-        <h1 id="object-title">Outer radius 1.05</h1>
+        <h1 id="object-title"></h1>
       </div>
       <details class="formula-detail">
         <summary>Construction</summary>
@@ -65,7 +66,7 @@
         <input class="knob" id="phase" type="range" min="0" max="1" step="0.001" value="0">
         <label class="knob-label" for="speed">Speed</label>
         <input class="knob" id="speed" type="range" min="0" max="2" step="0.01" value="1">
-        <label class="knob-label" for="deform">5D deformation</label>
+        <label class="knob-label" id="deform-label" for="deform">Projection motion</label>
         <input class="knob" id="deform" type="range" min="0" max="1" step="0.01" value="1">
         <label class="knob-label" for="slice">Section level</label>
         <input class="knob" id="slice" type="range" min="0" max="1" step="0.001" value="0.5">
@@ -85,16 +86,16 @@
 
     <section id="metrics" class="projection-metrics glass" aria-labelledby="metrics-label">
       <div class="panel-header">
-        <h2 id="metrics-label">Fourth coordinate</h2>
+        <h2 id="metrics-label">Hidden coordinates</h2>
         <span class="metric-symbol" aria-hidden="true">w</span>
       </div>
-      <canvas id="diagram" width="300" height="100" aria-label="Live distribution of fourth-coordinate values" role="img"></canvas>
+      <canvas id="diagram" width="300" height="100" aria-label="Live distribution of hidden-coordinate values" role="img"></canvas>
       <dl class="metrics-values">
         <div><dt>Phase</dt><dd id="phase-value">—</dd></div>
         <div><dt>Depth</dt><dd id="depth-value">—</dd></div>
-        <div><dt>Samples</dt><dd id="population-value">—</dd></div>
-        <div class="symmetry-entry"><dt>5D symmetry</dt><dd id="source-symmetry">—</dd></div>
-        <div class="symmetry-entry"><dt>Spatial symmetry</dt><dd id="spatial-symmetry">—</dd></div>
+        <div><dt id="geometry-count-label">Faces</dt><dd id="population-value">—</dd></div>
+        <div class="symmetry-entry"><dt>Source symmetry</dt><dd id="source-symmetry">—</dd></div>
+        <div class="symmetry-entry"><dt>Representation</dt><dd id="spatial-symmetry">—</dd></div>
       </dl>
     </section>
   </div>
