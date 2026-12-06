@@ -13,6 +13,21 @@ FRAMES = FPS * SECONDS
 # The same ink indices are used by the film and the projection studio.
 INKS = ("#9ac9ff", "#76ead7", "#eea575", "#e6a4fd", "#fff0b6")
 
+PALETTES = {
+    "Dynamics": ("#88afff", "#53e9d8", "#ff9969", "#de9bff", "#ffe690"),
+    "Polytopes": ("#6d9dfa", "#80f8dc", "#ffb46e", "#d181ff", "#fff0be"),
+    "Topology": ("#999fff", "#6ef2ed", "#ff9b93", "#e58bfa", "#ffd782"),
+    "Geometry": ("#88c6ff", "#70eadb", "#ffae83", "#db9afa", "#fff0b6"),
+    "Functions": ("#7caeff", "#6ffff1", "#ff8f7d", "#d798ff", "#ffdc84"),
+    "Complex symmetry": ("#86a8ff", "#8ff6d9", "#ff9c7b", "#ef99ed", "#fff0ad"),
+    "Spacetime": ("#8db9ff", "#68edce", "#ff9674", "#b6a3ff", "#ffe997"),
+    "Fields and clouds": ("#7aa4ff", "#72f1e8", "#ffb582", "#ed9cff", "#ffedaa"),
+}
+
+
+def palette(category):
+    return PALETTES.get(category, INKS)
+
 
 @dataclass(frozen=True)
 class Trace:

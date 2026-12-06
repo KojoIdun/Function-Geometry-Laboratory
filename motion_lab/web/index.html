@@ -18,6 +18,7 @@
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="#catalog">Film library</a>
+        <a href="#connections">Connections</a>
         <a id="offline-download" class="offline-link" href="hyperspace-motion-lab-offline.zip" download>Offline bundle</a>
       </nav>
     </div>
@@ -48,7 +49,12 @@
           </section>
 
           <section id="projection-panel" class="projection-panel" aria-label="Projection studio" hidden>
-            <div class="projection-controls" role="group" aria-label="Projection controls">
+            <div class="studio-transport" role="group" aria-label="Projection playback">
+              <div class="transport-keys">
+                <button id="studio-prev" type="button" class="button secondary" aria-label="Previous sample">‹</button>
+                <button id="studio-play" type="button" class="button studio-play" aria-pressed="false">Play</button>
+                <button id="studio-next" type="button" class="button secondary" aria-label="Next sample">›</button>
+              </div>
               <div class="slider-field">
                 <div class="slider-heading">
                   <label for="projection-time">Time</label>
@@ -56,9 +62,29 @@
                 </div>
                 <input id="projection-time" type="range" min="0" max="1" step="0.001" value="0">
               </div>
+              <label class="select-field" for="studio-speed">Speed
+                <select id="studio-speed">
+                  <option value=".25">0.25×</option>
+                  <option value=".5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="2">2×</option>
+                </select>
+              </label>
+              <label class="check-field studio-loop"><input id="studio-loop" type="checkbox" checked> Loop</label>
+            </div>
+
+            <div class="lens-presets" role="group" aria-label="Projection lens presets">
+              <span class="control-caption">Lens</span>
+              <button type="button" class="lens-button" data-lens-preset="film" aria-pressed="true">Film</button>
+              <button type="button" class="lens-button" data-lens-preset="axis" aria-pressed="false">Axis aligned</button>
+              <button type="button" class="lens-button" data-lens-preset="unfold" aria-pressed="false">Unfold</button>
+              <button type="button" class="lens-button" data-lens-preset="shadow" aria-pressed="false">Shadow</button>
+            </div>
+
+            <div class="projection-controls" role="group" aria-label="Quick rotation controls">
               <div class="slider-field">
                 <div class="slider-heading">
-                  <label for="projection-angle">4D rotation</label>
+                  <label for="projection-angle">Angle offset</label>
                   <output id="projection-angle-label" for="projection-angle">0°</output>
                 </div>
                 <input id="projection-angle" type="range" min="-90" max="90" step="1" value="0">
@@ -73,10 +99,7 @@
               </div>
               <button id="projection-reset" type="button" class="button secondary">Reset view</button>
             </div>
-            <div class="section-controls">
-              <label class="section-checkbox"><input id="projection-slice" type="checkbox"> Show a W′ section</label>
-              <label><span>Section offset</span><input id="projection-slice-depth" type="range" min="-100" max="100" value="0" disabled><output id="projection-slice-label" for="projection-slice-depth">0.00</output></label>
-            </div>
+
             <div class="projection-grid">
               <figure class="projection-card projection-card-main">
                 <figcaption>Rotated 4D projection</figcaption>
@@ -92,6 +115,83 @@
               </figure>
             </div>
             <p id="projection-status" class="projection-status" aria-live="polite"></p>
+
+            <div class="coordinate-tray">
+              <div class="coordinate-readout">
+                <span class="control-caption">Linked coordinates</span>
+                <output id="studio-point" aria-live="polite">Select a point in any view.</output>
+              </div>
+              <div class="studio-actions" role="group" aria-label="Coordinate and view actions">
+                <button id="studio-clear-pins" type="button" class="button secondary">Clear pins</button>
+                <button id="studio-copy-view" type="button" class="button secondary">Copy view</button>
+                <button id="studio-download-view" type="button" class="button download">Save view</button>
+              </div>
+            </div>
+
+            <div class="section-controls" role="group" aria-label="Cross-section controls">
+              <label class="check-field"><input id="projection-slice" type="checkbox"> Show section</label>
+              <label class="select-field" for="studio-axis">Section normal
+                <select id="studio-axis">
+                  <option value="0">X′</option>
+                  <option value="1">Y′</option>
+                  <option value="2">Z′</option>
+                  <option value="3" selected>W′</option>
+                </select>
+              </label>
+              <div class="slider-field">
+                <div class="slider-heading">
+                  <label for="projection-slice-depth">Section offset</label>
+                  <output id="projection-slice-label" for="projection-slice-depth">0.00</output>
+                </div>
+                <input id="projection-slice-depth" type="range" min="-100" max="100" value="0" disabled>
+              </div>
+              <label class="slider-field" for="studio-thickness">Section thickness
+                <input id="studio-thickness" type="range" min=".005" max=".2" step=".005" value=".055">
+              </label>
+              <label class="check-field"><input id="studio-isolate" type="checkbox"> Section only</label>
+            </div>
+
+            <details class="studio-disclosure">
+              <summary>Rotation planes and display</summary>
+              <div class="rotation-grid" role="group" aria-label="Six rotation planes">
+                <div class="slider-field">
+                  <div class="slider-heading"><label for="projection-xw">X–W</label><output id="projection-xw-label" for="projection-xw">0°</output></div>
+                  <input id="projection-xw" type="range" min="-180" max="180" step="1" value="0">
+                </div>
+                <div class="slider-field">
+                  <div class="slider-heading"><label for="projection-yw">Y–W</label><output id="projection-yw-label" for="projection-yw">0°</output></div>
+                  <input id="projection-yw" type="range" min="-180" max="180" step="1" value="0">
+                </div>
+                <div class="slider-field">
+                  <div class="slider-heading"><label for="projection-zw">Z–W</label><output id="projection-zw-label" for="projection-zw">0°</output></div>
+                  <input id="projection-zw" type="range" min="-180" max="180" step="1" value="0">
+                </div>
+                <div class="slider-field">
+                  <div class="slider-heading"><label for="projection-xy">X–Y</label><output id="projection-xy-label" for="projection-xy">0°</output></div>
+                  <input id="projection-xy" type="range" min="-180" max="180" step="1" value="0">
+                </div>
+                <div class="slider-field">
+                  <div class="slider-heading"><label for="projection-xz">X–Z</label><output id="projection-xz-label" for="projection-xz">0°</output></div>
+                  <input id="projection-xz" type="range" min="-180" max="180" step="1" value="0">
+                </div>
+                <div class="slider-field">
+                  <div class="slider-heading"><label for="projection-yz">Y–Z</label><output id="projection-yz-label" for="projection-yz">0°</output></div>
+                  <input id="projection-yz" type="range" min="-180" max="180" step="1" value="0">
+                </div>
+              </div>
+              <div class="display-controls" role="group" aria-label="Display options">
+                <label class="slider-field" for="studio-zoom">Zoom
+                  <input id="studio-zoom" type="range" min=".55" max="2" step=".01" value="1">
+                </label>
+                <label class="check-field"><input id="studio-grid" type="checkbox" checked> Grid</label>
+                <label class="check-field"><input id="studio-perspective" type="checkbox"> Perspective</label>
+              </div>
+            </details>
+
+            <details class="studio-disclosure">
+              <summary>Layers</summary>
+              <div id="studio-layers" class="studio-layers" role="group" aria-label="Visible trace layers"></div>
+            </details>
           </section>
         </div>
 
@@ -114,16 +214,53 @@
               <dd id="film-axes"></dd>
             </div>
           </dl>
+          <section class="related-panel" aria-labelledby="related-title">
+            <h2 id="related-title">Connected studies</h2>
+            <div id="related-studies" class="related-studies"></div>
+          </section>
         </article>
       </div>
     </section>
 
     <section id="catalog" class="catalog" aria-labelledby="catalog-title">
       <div class="catalog-heading">
-        <h2 id="catalog-title">Film library</h2>
-        <div id="category-filters" class="category-filters" role="group" aria-label="Filter films by category"></div>
+        <div>
+          <h2 id="catalog-title">Film library</h2>
+          <p id="study-count" class="study-count" role="status"></p>
+        </div>
+        <div class="catalog-tools">
+          <label class="study-search" for="study-search">
+            <span>Find a study</span>
+            <input id="study-search" type="search" placeholder="Title, rule, or concept" autocomplete="off">
+          </label>
+          <div id="category-filters" class="category-filters" role="group" aria-label="Filter films by category"></div>
+        </div>
       </div>
       <div id="gallery" class="film-grid"></div>
+    </section>
+
+    <section id="connections" class="connections" aria-labelledby="connections-title">
+      <div class="connections-heading">
+        <h2 id="connections-title">Connections</h2>
+        <label class="select-field route-picker" for="route-select">Choose a route
+          <select id="route-select"></select>
+        </label>
+      </div>
+      <div class="route-layout">
+        <div class="route-map">
+          <svg id="route-graph" role="group" aria-label="Map of studies in the selected route" viewBox="0 0 640 220"></svg>
+        </div>
+        <div class="route-detail">
+          <h3 id="route-title"></h3>
+          <p id="route-description"></p>
+          <div id="route-stops" class="route-stops" role="group" aria-label="Route stops"></div>
+          <div class="route-navigation" role="group" aria-label="Route navigation">
+            <button id="route-prev" type="button" class="button secondary">Previous</button>
+            <button id="route-next" type="button" class="button secondary">Next</button>
+          </div>
+          <p id="route-live" class="route-live" aria-live="polite"></p>
+        </div>
+      </div>
     </section>
 
     <noscript><p class="offline-note">Enable JavaScript to select a film or explore its projections.</p></noscript>

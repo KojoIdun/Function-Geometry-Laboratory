@@ -64,8 +64,8 @@ function enableOfflineBundle(control,studies) {
     working=true;
     control.setAttribute("aria-busy","true");
     const name="Hyperspace Motion Lab/";
-    const paths=["index.html","DESIGN.md","WORKLOG.md","timing.json",
-      ...studies.flatMap(s=>[".mp4",".jpg","-art.jpg"].map(suffix=>`films/${s.id}${suffix}`))];
+    const paths=["index.html","DESIGN.md","WORKLOG.md","ROUTES.md","timing.json",
+      ...studies.flatMap(s=>[s.studio,...[".mp4",".jpg","-art.jpg"].map(suffix=>`films/${s.id}${suffix}`)])];
     const files=[];
     let loaded=0;
     try {

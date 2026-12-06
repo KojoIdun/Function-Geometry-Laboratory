@@ -22,11 +22,15 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 import numpy as np
 from PIL import Image, ImageOps
 
-from .scene import FPS, FRAMES, SECONDS, INKS, normalized, validate_study
+from .scene import FPS, FRAMES, SECONDS, INKS, normalized, palette, validate_study
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ("dynamics", "topology", "functions", "spacetime", "fields", "exotic")
+MODULES = (
+    "dynamics", "topology", "functions", "spacetime", "fields", "exotic",
+    "dynamics_expanded", "topology_expanded", "functions_expanded", "spacetime_expanded",
+)
 STARTING_STUDY = "hopf-fibers"
+STUDIO_SAMPLES = 61
 
 
 def load_studies(partial=False):
@@ -64,7 +68,7 @@ def verify_video(path):
 def encode_studio(study, extent):
     """Compact, discrete samples of the exact same timeline used by the film."""
     snapshots = []
-    for frame in np.rint(np.linspace(0, FRAMES - 1, 21)).astype(int):
+    for frame in np.rint(np.linspace(0, FRAMES - 1, STUDIO_SAMPLES)).astype(int):
         traces = study.make(float(frame) / (FRAMES - 1))
         stride = max(1, math.ceil(sum(len(trace.points) for trace in traces) / 1650))
         packed = []
@@ -94,11 +98,17 @@ def build_record(study, output):
         art=image.crop((round(.052*w),round(.29*h),round(.65*w),round(.786*h)))
         ImageOps.fit(art, (420, 236), method=Image.Resampling.LANCZOS).save(
             poster.with_name(f"{study.id}-art.jpg"),quality=88,optimize=True)
+    studio_asset = Path("geometry") / f"{study.id}.js"
+    (output / studio_asset.parent).mkdir(exist_ok=True)
+    studio = json.dumps(encode_studio(study, extent), allow_nan=False, separators=(",", ":"))
+    (output / studio_asset).write_text(f"window.receiveMotionGeometry({json.dumps(study.id)},{studio});\n")
     return dict(id=study.id, title=study.title, subtitle=study.subtitle,
                 category=study.category, axes=study.axes,
                 description=study.description, formula=study.formula,
                 invariant=study.invariant, scales=study.scales,
-                camera=study.camera, timing=video, studio=encode_studio(study, extent))
+                camera=study.camera, timing=video, samples=STUDIO_SAMPLES,
+                palette=palette(study.category), center=extent[0].tolist(), radius=extent[1],
+                studio=studio_asset.as_posix())
 
 
 def render_one(study_id, output):
@@ -111,15 +121,26 @@ def render_one(study_id, output):
 
 
 def write_site(studies, output):
+    from . import connections
+    routes = connections.ROUTES
+    links = getattr(connections, "LINKS", {})
+    ids = {study.id for study in studies}
+    covered = {step["study"] for route in routes for step in route["steps"]}
+    if covered != ids or len({route["id"] for route in routes}) != len(routes):
+        raise ValueError(f"Connection trails must cover every study exactly by ID. Missing: {ids - covered}, unknown: {covered - ids}")
+    for source, edges in links.items():
+        if source not in ids or any(edge["study"] not in ids for edge in edges):
+            raise ValueError(f"Unknown study in connections for {source}")
     records = [build_record(study, output) for study in studies]
     starting = STARTING_STUDY if any(s.id == STARTING_STUDY for s in studies) else studies[0].id
-    payload = json.dumps(dict(inks=INKS, starting=starting, studies=records),
+    payload = json.dumps(dict(inks=INKS, starting=starting, studies=records, routes=routes, links=links),
                          ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     web = ROOT / "web"
     page = (web / "index.html").read_text()
     for name, content in (("CSS", (web / "style.css").read_text()),
                           ("DATA", payload),
-                          ("JS", (web / "offline.js").read_text()+"\n"+(web / "app.js").read_text())):
+                          ("JS", "\n".join((web / name).read_text()
+                                           for name in ("offline.js", "studio.js", "app.js")))):
         marker = f"/* INLINE_{name} */"
         if page.count(marker) != 1:
             raise ValueError(f"Bad web template marker {marker}")
@@ -127,19 +148,30 @@ def write_site(studies, output):
     (output / "index.html").write_text(page)
     shutil.copyfile(ROOT / "DESIGN.md", output / "DESIGN.md")
     shutil.copyfile(ROOT / "WORKLOG.md", output / "WORKLOG.md")
+    titles = {study.id: study.title for study in studies}
+    lines = ["# Connection routes", ""]
+    for route in routes:
+        lines.extend([f"## {route['title']}", "", route["summary"], ""])
+        for number, step in enumerate(route["steps"], 1):
+            lines.extend([f"{number}. **{titles[step['study']]}**. {step['observation']} {step['action']}"])
+        lines.append("")
+    (output / "ROUTES.md").write_text("\n".join(lines).rstrip()+"\n")
     report = {
         "curatedStudies": len(records),
+        "connectionRoutes": len(routes),
         "encodedFrames": sum(record["timing"]["frames"] for record in records),
         "studies": [{"id": record["id"], **record["timing"]} for record in records],
     }
     (output / "timing.json").write_text(json.dumps(report, indent=2) + "\n")
     with zipfile.ZipFile(output / "hyperspace-motion-lab-offline.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in ("index.html", "DESIGN.md", "WORKLOG.md", "timing.json"):
+        for name in ("index.html", "DESIGN.md", "WORKLOG.md", "ROUTES.md", "timing.json"):
             archive.write(output / name, Path("Hyperspace Motion Lab") / name)
         for study in studies:
             for suffix in (".mp4", ".jpg", "-art.jpg"):
                 name = f"films/{study.id}{suffix}"
                 archive.write(output / name, Path("Hyperspace Motion Lab") / name, compress_type=zipfile.ZIP_STORED)
+            name = f"geometry/{study.id}.js"
+            archive.write(output / name, Path("Hyperspace Motion Lab") / name)
         archive.writestr("Hyperspace Motion Lab/START.txt",
                          "Open index.html in Safari, Chrome, or Firefox. Keep the films folder with the page. "
                          "Each downloaded film is a 10-second H.264 video at 30 frames per second. "

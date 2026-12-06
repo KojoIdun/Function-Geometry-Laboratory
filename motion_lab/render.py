@@ -13,7 +13,7 @@ import subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from .scene import INKS as SCENE_INKS, Study, bounds, pose, project
+from .scene import Study, bounds, palette, pose, project
 
 
 FPS = 30
@@ -21,17 +21,20 @@ FRAME_COUNT = 300
 BASE_WIDTH = 1280
 BASE_HEIGHT = 720
 
-INKS = tuple(tuple(bytes.fromhex(color[1:])) for color in SCENE_INKS)
 WHITE = (237, 242, 252)
 SUBTLE = (159, 180, 207)
 QUIET = (114, 139, 177)
 PROBE = (255, 238, 185)
 LABEL = (127, 214, 225)
 ATMOSPHERES = {
-    "functions": ((6,13,23),(13,7,22)),
-    "spacetime": ((4,18,19),(14,10,24)),
-    "topology": ((12,9,23),(18,7,17)),
-    "dynamics": ((7,13,19),(23,11,9)),
+    "functions": ((7,23,34),(28,5,31)),
+    "spacetime": ((4,22,27),(19,9,31)),
+    "topology": ((16,13,38),(28,5,29)),
+    "dynamics": ((6,21,33),(34,13,9)),
+    "fields and clouds": ((5,26,37),(24,8,32)),
+    "polytopes": ((8,21,42),(26,9,25)),
+    "geometry": ((9,25,29),(22,8,35)),
+    "complex symmetry": ((17,20,37),(29,6,29)),
 }
 FONTS = {
     "title": (
@@ -144,7 +147,7 @@ def _background(category):
     shade=1 - .68*((x-.52)**2+(y-.56)**2)
     near,far=ATMOSPHERES.get(category,ATMOSPHERES["functions"])
     base=np.asarray([5,8,17])+cool[:,:,None]*near+purple[:,:,None]*far
-    grain=np.random.default_rng(902).normal(0,.72,(BASE_HEIGHT,BASE_WIDTH,1))
+    grain=np.random.default_rng(902).normal(0,.34,(BASE_HEIGHT,BASE_WIDTH,1))
     pixels=np.clip(base*shade[:,:,None]+grain,0,255).astype(np.uint8)
     image=Image.fromarray(pixels)
     draw=ImageDraw.Draw(image,"RGBA")
@@ -274,8 +277,8 @@ def _geometry_overlay(draw,pane,study,extent,phase,grid):
                fill=(177,175,205,245) if axis==3 else (142,176,206,214))
 
 
-def _line_trace(draw,screen,depth,trace,pane):
-    color=INKS[trace.ink%len(INKS)]
+def _line_trace(draw,screen,depth,trace,pane,inks):
+    color=inks[trace.ink]
     level=min(1,trace.opacity)
     core=max(1,min(5,round(trace.weight*(1.14 if pane.main else .72))))
     if len(screen)==1:
@@ -283,8 +286,9 @@ def _line_trace(draw,screen,depth,trace,pane):
         return
     accent=level>=.69
     if pane.main and accent:
-        _line(draw,screen,_ink(color,14*level),core+9)
-        _line(draw,screen,_ink(color,45*level),core+4)
+        _line(draw,screen,_ink(color,9*level),core+15)
+        _line(draw,screen,_ink(color,23*level),core+8)
+        _line(draw,screen,_ink(color,59*level),core+4)
     if not accent:
         _line(draw,screen,_ink(color,212*level),core)
         return
@@ -298,8 +302,8 @@ def _line_trace(draw,screen,depth,trace,pane):
         _line(draw,screen,_ink(gleam,119*level),1)
 
 
-def _point_trace(draw,screen,depth,trace,pane):
-    color=INKS[trace.ink%len(INKS)]
+def _point_trace(draw,screen,depth,trace,pane,inks):
+    color=inks[trace.ink]
     level=min(1,trace.opacity)
     radius=max(1.0,min(5.,trace.weight*(1.12 if pane.main else .76)))
     for index in np.argsort(depth):
@@ -317,7 +321,7 @@ def _draw_probe(draw, point, main):
     _sphere(draw,point,2.2,fill=PROBE)
 
 
-def _plot(draw,pane,study,extent,phase,traces,points,offsets,probe_index,grid):
+def _plot(draw,pane,study,extent,phase,traces,points,offsets,probe_index,grid,inks):
     _geometry_overlay(draw,pane,study,extent,phase,grid)
     yaw,pitch,_=pose(study,phase)
     def projected_points(points):
@@ -332,9 +336,9 @@ def _plot(draw,pane,study,extent,phase,traces,points,offsets,probe_index,grid):
         trace=traces[i]
         run=slice(offsets[i],offsets[i+1])
         if trace.mode=="line":
-            _line_trace(draw,screen[run],depth[run],trace,pane)
+            _line_trace(draw,screen[run],depth[run],trace,pane,inks)
         elif trace.mode=="points":
-            _point_trace(draw,screen[run],depth[run],trace,pane)
+            _point_trace(draw,screen[run],depth[run],trace,pane,inks)
         else:
             raise ValueError(f"Unsupported trace mode {trace.mode!r} in {study.id}")
     _draw_probe(draw,witness,pane.main)
@@ -369,8 +373,8 @@ def _sized_panes(study,extent):
     return tuple(result)
 
 
-def _image_for_frame(study, static, extent, grid, panes, index, frame_count, fps):
-    phase=index/frame_count
+def _image_for_frame(study, static, extent, grid, panes, index, frame_count, fps, inks):
+    phase=index/max(1,frame_count-1)
     traces=tuple(trace for trace in study.make(phase) if len(trace.points))
     if not traces:
         raise ValueError(f"Study {study.id} returned no points at frame {index}")
@@ -386,7 +390,7 @@ def _image_for_frame(study, static, extent, grid, panes, index, frame_count, fps
     image=static.copy()
     draw=ImageDraw.Draw(image,"RGBA")
     for pane in panes:
-        _plot(draw,pane,study,extent,phase,traces,points,offsets,index_in_cloud,grid)
+        _plot(draw,pane,study,extent,phase,traces,points,offsets,index_in_cloud,grid,inks)
     # The light cue moves through the lens comparisons while all exact
     # geometry remains present. It changes presentation only.
     for pane,midpoint in zip(panes,(.14,.43,.75)):
@@ -416,7 +420,7 @@ def _validated_video_parameters(width,height,fps,frames,threads):
 
 
 def render_study(study: Study, out_dir, *, width=BASE_WIDTH, height=BASE_HEIGHT,
-                 fps=FPS, frames=FRAME_COUNT, threads=2, preset="veryfast"):
+                 fps=FPS, frames=FRAME_COUNT, threads=2, preset="fast"):
     """Write <study.id>.mp4 and its JPEG poster.
 
     Release defaults stream exactly 300 RGB frames at 30 Hz. NumPy/Pillow
@@ -433,6 +437,7 @@ def render_study(study: Study, out_dir, *, width=BASE_WIDTH, height=BASE_HEIGHT,
     extent=bounds(study)
     grid=_frame_data(study,extent)
     panes=_sized_panes(study,extent)
+    inks=tuple(tuple(bytes.fromhex(color[1:])) for color in palette(study.category))
     video=dest/f"{name}.mp4"
     poster=dest/f"{name}.jpg"
     image_size=(width,height)
@@ -445,13 +450,13 @@ def render_study(study: Study, out_dir, *, width=BASE_WIDTH, height=BASE_HEIGHT,
             "ffmpeg","-hide_banner","-loglevel","error","-y",
             "-f","rawvideo","-pix_fmt","rgb24","-s",f"{width}x{height}",
             "-r",str(fps),"-i","pipe:0","-an","-threads",str(threads),"-c:v","libx264",
-            "-preset",preset,"-crf","19","-pix_fmt","yuv420p","-movflags","+faststart",
+            "-preset",preset,"-crf","22","-pix_fmt","yuv420p","-movflags","+faststart",
             str(raw_video)
         ]
         with subprocess.Popen(command,stdin=subprocess.PIPE,stderr=subprocess.PIPE) as ffmpeg:
             try:
                 for index in range(frames):
-                    image=_image_for_frame(study,static,extent,grid,panes,index,frames,fps)
+                    image=_image_for_frame(study,static,extent,grid,panes,index,frames,fps,inks)
                     if image_size!=image.size:
                         image=image.resize(image_size,Image.Resampling.LANCZOS)
                     if index==poster_frame:

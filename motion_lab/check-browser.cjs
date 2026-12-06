@@ -7,17 +7,47 @@ const { chromium } = require("playwright");
 
 const dist = path.resolve(__dirname, process.argv[2] ?? "dist");
 const origin = "http://hyperspace-lab.test";
-const filmCount = 18;
+const filmCount = 42;
+const routeCount = 14;
+const sampleCount = 61;
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
   ".jpg": "image/jpeg",
+  ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".mp4": "video/mp4",
 };
 
+function verifyGeometry(study) {
+  assert.equal(study.studio, `geometry/${study.id}.js`);
+  assert.equal(study.samples, sampleCount);
+  const source = readFileSync(path.join(dist, study.studio), "utf8");
+  const payload = /^window\.receiveMotionGeometry\("([a-z0-9-]+)",(\[[\s\S]*\])\);\s*$/.exec(source);
+  assert.ok(payload, `Invalid geometry callback in ${study.studio}`);
+  assert.equal(payload[1], study.id);
+  const samples = JSON.parse(payload[2]);
+  assert.equal(samples.length, sampleCount, study.id);
+  assert.equal(samples[0][0], 0, study.id);
+  assert.equal(samples.at(-1)[0], 299, study.id);
+  assert.deepEqual(samples.map(entry => entry[0]),
+    Array.from({ length: sampleCount }, (_, i) => Math.round(i * 299 / (sampleCount - 1))), study.id);
+  for (const [frame, traces] of samples) {
+    assert.ok(traces.length, `Missing traces in ${study.id} frame ${frame}`);
+    for (const [ink, mode, weight, opacity, packed] of traces) {
+      assert.ok(Number.isInteger(ink) && ink >= 0 && ink < study.palette.length);
+      assert.ok(mode === "line" || mode === "points");
+      assert.ok(weight > 0 && opacity >= 0 && opacity <= 1);
+      const bytes = Buffer.from(packed, "base64");
+      assert.ok(bytes.length > 0 && bytes.length % 8 === 0, study.id);
+      assert.equal(bytes.toString("base64"), packed, study.id);
+    }
+  }
+}
+
 function verifyEncodedFilms(program) {
   const report = JSON.parse(readFileSync(path.join(dist, "timing.json"), "utf8"));
   assert.equal(report.curatedStudies, filmCount);
+  assert.equal(report.connectionRoutes, routeCount);
   assert.equal(report.encodedFrames, filmCount * 300);
   assert.deepEqual(new Set(report.studies.map(study => study.id)),
     new Set(program.studies.map(study => study.id)));
@@ -46,8 +76,7 @@ function verifyEncodedFilms(program) {
     }, study.id);
     assert.deepEqual(report.studies.find(record => record.id === study.id),
       { id: study.id, ...study.timing });
-    assert.equal(study.studio[0][0], 0);
-    assert.equal(study.studio.at(-1)[0], 299);
+    verifyGeometry(study);
   }
 }
 
@@ -94,6 +123,18 @@ async function setRange(page, selector, number) {
   await nextPaint(page);
 }
 
+async function frameNumber(page) {
+  const value = /Frame (\d+) of 300/.exec(await page.locator("#projection-status").innerText());
+  assert.ok(value, await page.locator("#projection-status").innerText());
+  return Number(value[1]);
+}
+
+async function waitForStudio(page) {
+  await page.waitForFunction(() => /Frame \d+ of 300|section at/.test(
+    document.getElementById("projection-status").textContent));
+  await nextPaint(page);
+}
+
 async function filmMetadata(page, expected) {
   await page.waitForFunction(id => {
     const video = document.getElementById("film-video");
@@ -121,6 +162,39 @@ async function canvasState(page) {
   }));
 }
 
+async function pickSamples(page) {
+  const canvas = page.locator("#plot-4d");
+  const candidates = await canvas.evaluate(element => {
+    const { width, height } = element;
+    const { data } = element.getContext("2d").getImageData(0, 0, width, height);
+    const size = element.getBoundingClientRect();
+    const picks = [];
+    // Try high-contrast trace pixels from distinct regions of the view.
+    for (let y = 10; y < height - 10; y += 2) {
+      for (let x = 10; x < width - 10; x += 2) {
+        const k = (y * width + x) * 4;
+        if (Math.max(data[k], data[k + 1], data[k + 2]) < 170) continue;
+        const point = { x: x * size.width / width, y: y * size.height / height };
+        if (picks.every(old => Math.hypot(point.x - old.x, point.y - old.y) > 29)) picks.push(point);
+        if (picks.length >= 18) return picks;
+      }
+    }
+    return picks;
+  });
+  for (const position of candidates) {
+    await canvas.click({ position });
+    await nextPaint(page);
+    const coordinates = await page.locator("#studio-point").innerText();
+    if (/A at frame .*B at frame .*4D .*3D shadow .*2D shadow/.test(coordinates)) {
+      await page.locator("#studio-clear-pins").click();
+      await nextPaint(page);
+      assert.doesNotMatch(await page.locator("#studio-point").innerText(), /A at frame/);
+      return;
+    }
+  }
+  assert.fail("Could not pin two visible trace samples across the linked projections");
+}
+
 async function run() {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium", args: ["--no-sandbox"],
@@ -129,17 +203,23 @@ async function run() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
     page.setDefaultTimeout(7000);
     const errors = [];
+    const geometryRequests = [];
     page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/geometry/")) geometryRequests.push(url.pathname);
+    });
     await page.route("**/*", serveFromDisk);
     await page.goto(origin + "/index.html");
     const program = await page.locator("#motion-data").evaluate(script => {
       const data = JSON.parse(script.textContent);
-      return { starting: data.starting, studies: data.studies.map(study => ({
-        id: study.id, title: study.title, category: study.category, timing: study.timing,
-        studio: [[study.studio[0][0]], [study.studio.at(-1)[0]]],
-      })) };
+      return { starting: data.starting, studies: data.studies, routes: data.routes };
     });
     assert.equal(program.studies.length, filmCount);
+    assert.equal(program.routes.length, routeCount);
+    assert.equal(new Set(program.routes.map(route => route.id)).size, routeCount);
+    assert.deepEqual(new Set(program.routes.flatMap(route => route.steps.map(step => step.study))),
+      new Set(program.studies.map(study => study.id)));
     verifyEncodedFilms(program);
     const cards = page.locator("#gallery .study-card");
     assert.equal(await cards.count(), filmCount);
@@ -164,17 +244,46 @@ async function run() {
     await page.getByRole("button", { name: "All", exact: true }).click();
     assert.equal(await cards.count(), filmCount);
 
+    await page.locator("#study-search").fill(next.title);
+    assert.equal(await cards.count(), 1);
+    assert.equal(await cards.first().getAttribute("data-study"), next.id);
+    assert.match(await page.locator("#study-count").innerText(), /\b1\b/);
+    await page.locator("#study-search").fill("");
+    assert.equal(await cards.count(), filmCount);
+    assert.deepEqual(geometryRequests, [], "Geometry was requested while the film view was active");
+    const geometryResponse = page.waitForResponse(response =>
+      new URL(response.url()).pathname === "/" + next.studio);
     await page.locator("#show-projection").click();
     assert.equal(await page.locator("#film-panel").isHidden(), true);
     assert.equal(await page.locator("#projection-panel").isVisible(), true);
     assert.equal(await page.locator("#show-projection").getAttribute("aria-pressed"), "true");
     assert.equal(await page.locator("#film-video").evaluate(video => video.paused), true);
+    const response = await geometryResponse;
+    assert.ok(response.ok());
+    assert.match(response.headers()["content-type"], /javascript/);
+    await waitForStudio(page);
     await setRange(page, "#projection-time", 0);
     assert.match(await page.locator("#projection-status").innerText(), /Frame 1 of 300/);
     const first = await canvasState(page);
     assert.equal(first.length, 3);
     assert.ok(first.every(view => view.width > 100 && view.height > 100 && view.brightPixels > 10),
       JSON.stringify(first));
+    await page.locator("#studio-next").click();
+    await nextPaint(page);
+    assert.equal(await frameNumber(page), 6);
+    await page.locator("#studio-prev").click();
+    await nextPaint(page);
+    assert.equal(await frameNumber(page), 1);
+    await page.locator("#studio-speed").selectOption("2");
+    await page.locator("#studio-loop").uncheck();
+    await page.locator("#studio-play").click();
+    assert.equal(await page.locator("#studio-play").innerText(), "Pause");
+    assert.equal(await page.locator("#studio-play").getAttribute("aria-pressed"), "true");
+    await page.waitForFunction(() => Number(document.getElementById("projection-time").value) >= 0.05);
+    await page.locator("#studio-play").click();
+    assert.equal(await page.locator("#studio-play").innerText(), "Play");
+    assert.equal(await page.locator("#studio-play").getAttribute("aria-pressed"), "false");
+
     await setRange(page, "#projection-time", 0.45);
     const middleFrame = /Frame (\d+) of 300/.exec(await page.locator("#projection-status").innerText());
     assert.ok(middleFrame && Number(middleFrame[1]) > 1 && Number(middleFrame[1]) < 300);
@@ -207,6 +316,76 @@ async function run() {
     assert.equal(await page.locator("#projection-slice-depth").isDisabled(), true);
     assert.equal(await page.locator("#projection-angle").inputValue(), "0");
 
+    const unfold = page.locator("[data-lens-preset='unfold']");
+    await unfold.click();
+    await nextPaint(page);
+    assert.equal(await unfold.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("#projection-xw-label").textContent(), "90°");
+    const beforePlane = await canvasState(page);
+    await page.getByText("Rotation planes and display", { exact: true }).click();
+    await setRange(page, "#projection-yz", 38);
+    assert.equal(await page.locator("#projection-yz-label").innerText(), "38°");
+    await page.locator("#studio-perspective").check();
+    await setRange(page, "#studio-zoom", 1.15);
+    const afterPlane = await canvasState(page);
+    assert.notEqual(afterPlane.find(view => view.id === "plot-4d").hash,
+      beforePlane.find(view => view.id === "plot-4d").hash);
+
+    await page.locator("#projection-slice").check();
+    await page.locator("#studio-axis").selectOption("0");
+    await setRange(page, "#studio-thickness", 0.08);
+    await page.locator("#studio-isolate").check();
+    await nextPaint(page);
+    const xSection = /X′ section at 0\.00 · (\d+) marks · cloud half-width 0\.080/.exec(
+      await page.locator("#projection-status").innerText());
+    assert.ok(xSection && Number(xSection[1]) > 0, "An X′ section failed to produce any marks");
+    await page.locator("#projection-slice").uncheck();
+    await page.locator("#projection-reset").click();
+    await nextPaint(page);
+    await pickSamples(page);
+
+    await page.getByText("Layers", { exact: true }).click();
+    const colors = page.getByRole("checkbox", { name: /^Color layer / });
+    assert.equal(await colors.count(), next.palette.length);
+    const colorOn = await canvasState(page);
+    for (const toggle of await colors.all()) await toggle.uncheck();
+    await nextPaint(page);
+    const colorOff = await canvasState(page);
+    assert.ok(colorOff.every((view, i) => view.hash !== colorOn[i].hash), "Layer toggles left a view unchanged");
+    for (const toggle of await colors.all()) await toggle.check();
+    await nextPaint(page);
+
+    const downloadEvent = page.waitForEvent("download");
+    await page.locator("#studio-download-view").click();
+    const download = await downloadEvent;
+    assert.equal(download.suggestedFilename(), next.id + "-projection.png");
+    const image = readFileSync(await download.path());
+    assert.deepEqual(image.subarray(0, 8), Buffer.from([0x89, 80, 78, 71, 13, 10, 26, 10]));
+    assert.ok(image.length > 10000, "The exported projection appears empty");
+
+    await setRange(page, "#projection-time", 0.62);
+    await setRange(page, "#projection-angle", 26);
+    const sharedFrame = await frameNumber(page);
+    const copy = page.locator("#studio-copy-view");
+    await copy.click();
+    const share = new URL(await copy.getAttribute("data-url"));
+    assert.equal(share.origin, origin);
+    assert.ok(share.hash.startsWith(`#${next.id}/studio?`));
+    const shared = await browser.newPage({ viewport: { width: 1024, height: 850 } });
+    try {
+      shared.setDefaultTimeout(7000);
+      shared.on("pageerror", error => errors.push(error.message));
+      await shared.route("**/*", serveFromDisk);
+      await shared.goto(share.href);
+      await waitForStudio(shared);
+      assert.equal(await shared.locator("#film-title").innerText(), next.title);
+      assert.equal(await shared.locator("#projection-angle").inputValue(), "26");
+      assert.equal(await frameNumber(shared), sharedFrame);
+    } finally {
+      await shared.close();
+    }
+
+    await setRange(page, "#projection-time", 1);
     await page.locator("#show-film").click();
     assert.equal(await page.locator("#film-panel").isVisible(), true);
     assert.equal(await page.locator("#projection-panel").isHidden(), true);
@@ -214,6 +393,29 @@ async function run() {
       const timing = await page.locator("#film-video").evaluate(video => video.currentTime);
       assert.ok(Math.abs(timing - 299 / 30) < 0.05, `Film/studio synchronization failed at ${timing}`);
     }
+
+    const route = program.routes.find(item => item.id === "four-coordinates-three-metrics") ?? program.routes[0];
+    const select = page.locator("#route-select");
+    assert.equal(await select.locator("option").count(), routeCount);
+    await select.selectOption(route.id);
+    assert.equal(await page.locator("#route-title").innerText(), route.title);
+    assert.ok(await page.locator("#route-graph").locator("g, circle, rect, path").count() > 0);
+    await page.locator("#route-stops button").first().click();
+    const routeStart = program.studies.find(study => study.id === route.steps[0].study);
+    assert.equal(await page.locator("#film-title").innerText(), routeStart.title);
+    if (await page.locator("#projection-panel").isHidden()) await page.locator("#show-projection").click();
+    await waitForStudio(page);
+    await setRange(page, "#projection-time", 0.42);
+    await setRange(page, "#projection-angle", 31);
+    const carriedSample = await frameNumber(page);
+    await page.locator("#route-next").click();
+    const routeNext = program.studies.find(study => study.id === route.steps[1].study);
+    assert.equal(await page.locator("#film-title").innerText(), routeNext.title);
+    assert.equal(await page.locator("#projection-panel").isVisible(), true);
+    await waitForStudio(page);
+    assert.equal(await page.locator("#projection-angle").inputValue(), "31");
+    assert.equal(await frameNumber(page), carriedSample);
+
     for (const width of [320, 768, 1440]) {
       await page.setViewportSize({ width, height: 960 });
       for (const id of ["show-film", "show-projection"]) {
@@ -225,9 +427,9 @@ async function run() {
     }
     assert.deepEqual(errors, []);
     console.log(
-      `Verified ${filmCount} films and ${filmCount * 300} encoded frames at exactly 30 fps and 10 seconds.`,
+      `Verified ${filmCount} films at 30 fps for 10 seconds each, ${filmCount * sampleCount} geometry samples, and ${routeCount} routes.`,
       decodesH264 ? "Chromium decoded both selected videos." : "This Chromium has no H.264 decoder.",
-      "Filters, synchronization, 4D rotation, W′ slices, canvases, and 320–1440px layouts passed.",
+      "Search, lazy loading, synchronization, rotation, playback, sections, pins, layers, PNG export, shared views, route carry, and 320–1440px layouts passed.",
     );
   } finally {
     await browser.close();
