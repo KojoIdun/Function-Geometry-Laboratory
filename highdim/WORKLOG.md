@@ -25,3 +25,4 @@
 - The 100 reading paths contain 837–941 words apiece, including shared family background, and the 12 authored comparisons link concrete mathematical witnesses.
 - All 100 reference movies were encoded independently and checked for H.264, yuv420p, 1280×720, 300 frames, 30 fps, and ten-second duration. The offline package contains the same study library and reference movies.
 - Chromium checks covered exact symmetry presets, reference capture across an independent parameter sweep, full-coordinate pinning, focused pin views, visual settings without source motion, phase carry between studies, local sharing, PNG export, bundled playback, and layouts from 320 to 1440 pixels. A custom browser-encoded H.264 download also passed the 300-frame timing check.
+- The first offline ZIP exceeded the host's single-file limit. Enabled archive compression and verified that it packages the same 100 MP4s and standalone studio.

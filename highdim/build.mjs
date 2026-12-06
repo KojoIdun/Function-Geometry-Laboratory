@@ -61,7 +61,7 @@ if (!process.argv.includes("--partial")) {
     const temporary = await mkdtemp(path.join(tmpdir(),"in-place-hyperspace-"));
     try {
       const archive = path.join(temporary,"in-place-offline.zip");
-      execFileSync("zip", ["-q","-0","-r",archive,"index.html","README.md","DESIGN.md","WORKLOG.md","STUDIES.md","films"],
+      execFileSync("zip", ["-q","-6","-r",archive,"index.html","README.md","DESIGN.md","WORKLOG.md","STUDIES.md","films"],
         {cwd:output});
       await copyFile(archive,path.join(output,"in-place-offline.zip"));
     } finally {
