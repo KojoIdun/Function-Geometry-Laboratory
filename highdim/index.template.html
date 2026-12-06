@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0e18">
+<title>In-Place Hyperspace · Function Geometry Laboratory</title>
+<style>/* STYLE */</style>
+</head>
+<body data-films="/* FILMS */">
+<a class="skip" href="#studio">Skip to the studio</a>
+<header class="header">
+  <a class="identity" href="#studio"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Function Geometry Laboratory</a>
+  <nav aria-label="Explore"><a href="#studio">Studio</a><a href="#library">Studies</a><a href="#manual">Method</a></nav>
+  <button class="button quiet" id="copy-state">Copy view</button>
+</header>
+<main>
+<section class="intro" id="studio">
+  <div>
+    <p class="kicker">4D / 5D mathematics</p>
+    <h1>In-Place <em>Hyperspace</em></h1>
+    <p>Follow a structure as its distances, branches and symmetries change. Every mark carries four or five source coordinates.</p>
+  </div>
+  <a class="button quiet" href="#library" id="catalog-link">Explore the studies ↓</a>
+</section>
+<section class="research" aria-labelledby="study-title">
+  <div class="workspace">
+    <div class="scene-title">
+      <div>
+        <p id="study-category" class="kicker"></p>
+        <h2 id="study-title"></h2>
+      </div>
+      <div class="segmented" role="group" aria-label="Full-coordinate display">
+        <button type="button" data-mode="glyph" aria-pressed="true">Glyphs</button>
+        <button type="button" data-mode="weave" aria-pressed="false">Weave</button>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="transport-keys" role="group" aria-label="Playback">
+        <button id="previous-frame" type="button" class="button icon" aria-label="Previous film frame">‹</button>
+        <button id="play" type="button" class="button fill" aria-pressed="false">Play</button>
+        <button id="next-frame" type="button" class="button icon" aria-label="Next film frame">›</button>
+      </div>
+      <label class="range transport-range">Timeline <output id="frame-readout" for="timeline"></output><input id="timeline" type="range" min="0" max="299" value="0"></label>
+      <label class="select-label">Speed <select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+      <label class="check"><input id="loop" type="checkbox" checked>Loop</label>
+    </div>
+    <div class="screen">
+      <canvas id="field" role="img" aria-label="Full-coordinate animated study. Select samples using the sample picker beneath the canvas."></canvas>
+      <div class="screen-caption">
+        <span id="screen-caption"></span>
+        <div id="axis-key" aria-label="Coordinate legend"></div>
+      </div>
+    </div>
+    <div class="sample-tools">
+      <label class="select-label">Choose a sample <select id="sample-select"></select></label>
+      <button id="pin-select" type="button" class="button quiet">Pin sample</button>
+      <button id="clear-pins" type="button" class="button quiet">Clear pins</button>
+      <button id="witness-select" type="button" class="button quiet">Pin largest change</button>
+      <button id="focus-pins" type="button" class="button quiet" aria-pressed="false">Focus pins</button>
+      <button id="image-download" type="button" class="button quiet">Save PNG</button>
+      <button id="film-download" type="button" class="button quiet">Export custom MP4</button>
+    </div>
+    <details class="film-player" id="film-player" hidden>
+      <summary>Watch the 10-second film</summary>
+      <video id="packaged-film" controls preload="none" playsinline></video>
+      <a id="packaged-film-download" class="button quiet" download>Download verified MP4</a>
+    </details>
+    <p id="message" role="status" class="feedback"></p>
+  </div>
+  <aside class="inspector" aria-label="Study controls and evidence">
+    <section class="panel state">
+      <h3>Model state</h3>
+      <label class="range"><span id="secondary-name">Study parameter</span><output id="secondary-readout" for="secondary"></output><input id="secondary" type="range" min="0" max="1" step=".01" value=".5"></label>
+      <div class="exact-control">
+        <label class="select-label">Exact phase <input id="exact-phase" type="number" min="0" max="1" step="any" placeholder="Film grid"></label>
+        <div class="row" role="group" aria-label="Exact phase presets">
+          <button class="button quiet" type="button" data-phase=".25" aria-label="Exact quarter phase">¼</button>
+          <button class="button quiet" type="button" data-phase=".5" aria-label="Exact middle phase">½</button>
+          <button class="button quiet" type="button" data-phase=".75" aria-label="Exact three-quarter phase">¾</button>
+        </div>
+      </div>
+      <div class="row"><button id="capture" type="button" class="button quiet">Set reference</button><button id="clear-reference" type="button" class="button quiet">Use first frame</button></div>
+      <p class="quiet-text" id="reference-readout"></p>
+      <details class="settings">
+        <summary>Display controls</summary>
+        <label class="range">Coordinate scale <output id="scale-readout" for="scale"></output><input id="scale" type="range" min="-1.3" max="1.3" step=".02" value="0"></label>
+        <div class="row">
+          <label class="check"><input id="reference-toggle" type="checkbox" checked>Reference outline</label>
+          <label class="check"><input id="trail-toggle" type="checkbox" checked>Pin trails</label>
+          <label class="check"><input id="label-toggle" type="checkbox" checked>Labels</label>
+        </div>
+        <label class="select-label">Emphasize coordinate <select id="emphasis"></select></label>
+        <div id="coordinate-order" class="axis-order" aria-label="Reorder all coordinates"></div>
+        <div id="group-controls" class="group-controls" aria-label="Sample groups"></div>
+      </details>
+    </section>
+    <section class="panel evidence">
+      <h3>Shape evidence</h3>
+      <dl class="metrics">
+        <div><dt>Largest pair change</dt><dd id="distance-change"></dd></div>
+        <div><dt>Sample displacement</dt><dd id="rms-change"></dd></div>
+      </dl>
+      <p id="metric-description" class="quiet-text"></p>
+      <dl class="study-metrics" id="study-metrics"></dl>
+    </section>
+    <section class="panel pinned">
+      <h3>Full coordinates</h3>
+      <div id="pin-list"></div>
+    </section>
+  </aside>
+</section>
+<section class="reading" aria-labelledby="reading-title">
+  <div>
+    <p class="kicker">Interpret the model</p>
+    <h2 id="reading-title">Study notes</h2>
+    <p id="study-summary"></p>
+    <p class="law" id="study-law"></p>
+  </div>
+  <div>
+    <h3>Try this in the studio</h3>
+    <p id="study-experiment"></p>
+    <details id="study-reading">
+      <summary>Read the proof and mathematical background</summary>
+      <h3>The argument</h3><p id="study-proof"></p>
+      <h3>Scope of the model</h3><p id="study-caveat"></p>
+      <h3>Further investigation</h3><p id="study-extension"></p>
+      <h3>Family background</h3><div id="study-essay"></div>
+    </details>
+  </div>
+</section>
+<section id="connections" class="connections" aria-labelledby="connections-title">
+  <div><p class="kicker">Cross-study comparisons</p><h2 id="connections-title">Follow an idea</h2></div>
+  <div>
+    <label class="select-label">Comparison <select id="comparison-select"></select></label>
+    <p id="comparison-reason" class="quiet-text"></p>
+    <div id="comparison-stops" class="row"></div>
+  </div>
+</section>
+<section id="library" class="library" aria-labelledby="library-title">
+  <header>
+    <div><p class="kicker">Study library</p><h2 id="library-title"></h2></div>
+    <div class="library-controls">
+      <label>Search <input id="search" type="search" placeholder="Find a law or a study"></label>
+      <label>Dimension <select id="dimensions"><option value="">4D and 5D</option><option value="4">4D</option><option value="5">5D</option></select></label>
+      <label>Family <select id="families"><option value="">All families</option></select></label>
+    </div>
+  </header>
+  <p id="library-count" class="quiet-text" role="status"></p>
+  <div id="library-grid" class="library-grid"></div>
+</section>
+<section id="manual" class="manual" aria-labelledby="manual-title">
+  <h2 id="manual-title">How the display works</h2>
+  <p>The glyph for a sample stays in its assigned screen slot. Its four or five spokes encode the signed coordinates, with the outline showing zero on each spoke. In the weave, a single thread touches every coordinate ruler. The slots and rulers are display devices. The physical samples live in their declared 4D or 5D model space.</p>
+  <p>The values use a monotone arctangent scale and remain inspectable in source units. Coordinate ordering, scale, outlines and styling change the display. Time and the study parameter change the model. A nonzero change in a Euclidean pair distance rules out any rigid motion between those two labelled states. Read the study's proof to determine what its finite sampling establishes.</p>
+  <p>Use Space for playback and the left and right arrows to step a frame when focus is outside a control. The MP4 exporter takes all 300 samples at the current study parameter.</p>
+</section>
+</main>
+<footer>Function Geometry Laboratory <a id="archive-download" href="in-place-offline.zip" download hidden>Save studio and all films</a> <a href="index.html" download="in-place-hyperspace.html">Save studio HTML</a> <a href="STUDIES.md">Study manuscript</a> <a href="DESIGN.md">Design notes</a> <a href="WORKLOG.md">Work and verification log</a></footer>
+<script>/* SCRIPT */</script>
+</body>
+</html>
