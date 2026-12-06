@@ -7,8 +7,8 @@ const { chromium } = require("playwright");
 
 const dist = path.resolve(__dirname, process.argv[2] ?? "dist");
 const origin = "http://hyperspace-lab.test";
-const filmCount = 43;
-const routeCount = 15;
+const filmCount = 44;
+const routeCount = 16;
 const sampleCount = 61;
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -465,6 +465,38 @@ async function run() {
     await page.locator("#studio-isolate").check();
     await nextPaint(page);
     assert.match(await page.locator("#projection-status").innerText(), /W′ section at 0\.00 · [1-9]\d* marks/);
+    assert.equal(await page.locator("#model-frame-controls").isHidden(), true);
+
+    const turning = program.studies.find(study => study.id === "self-turning-24-cell");
+    await page.goto(origin + "/index.html#" + turning.id + "/story");
+    await page.locator("#story-title").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#story-title").innerText(), turning.title);
+    if (decodesH264) await filmMetadata(page, turning);
+    await page.getByRole("button", { name: "Investigate in the studio" }).click();
+    await waitForStudio(page);
+    const modelFrame = page.locator("#studio-model-frame");
+    const modelReadout = page.locator("#studio-model-readout");
+    assert.equal(await modelFrame.isVisible(), true);
+    await setRange(page, "#projection-time", 0);
+    assert.match(await modelReadout.innerText(), /Original 4\.00× · Dual 0\.00× · Fixed A 4\.00× · Fixed B 0\.00×/);
+    await setRange(page, "#projection-time", 0.5);
+    assert.match(await modelReadout.innerText(), /Original 0\.00× · Dual 4\.00×/);
+    await setRange(page, "#projection-time", 1);
+    assert.match(await modelReadout.innerText(), /Original 4\.00× · Dual 0\.00× · Fixed A 0\.00× · Fixed B 4\.00×/);
+    const laboratory = await canvasState(page);
+    await modelFrame.selectOption("body");
+    await nextPaint(page);
+    assert.match(await page.locator("#studio-model-state").innerText(), /45\.0°.*body frame/);
+    assert.notEqual((await canvasState(page))[0].hash, laboratory[0].hash);
+    await page.locator('[data-lens-preset="axis"]').click();
+    assert.equal(await modelFrame.inputValue(), "body", "The lens reset the model frame");
+    const fieldFrame = await frameNumber(page);
+    const valuesBeforeTurn = await modelReadout.innerText();
+    const beforeBodyTurn = await canvasState(page);
+    await setRange(page, "#studio-model-angle", 58);
+    assert.equal(await frameNumber(page), fieldFrame);
+    assert.equal(await modelReadout.innerText(), valuesBeforeTurn);
+    assert.notEqual((await canvasState(page))[0].hash, beforeBodyTurn[0].hash);
     for (const width of [320, 768, 1440]) {
       await page.setViewportSize({ width, height: 960 });
       for (const id of ["show-film", "show-projection"]) {
@@ -474,11 +506,18 @@ async function run() {
         assert.ok(fits, `Horizontal overflow at ${width}px in ${id} with the story open`);
       }
     }
+    await page.locator("#studio-copy-view").click();
+    const modelShare = await page.locator("#studio-copy-view").getAttribute("data-url");
+    await page.goto(modelShare);
+    await waitForStudio(page);
+    assert.equal(await modelFrame.inputValue(), "body");
+    assert.equal(await page.locator("#studio-model-angle").inputValue(), "58");
+    assert.equal(await frameNumber(page), fieldFrame);
     assert.deepEqual(errors, []);
     console.log(
       `Verified ${filmCount} films at 30 fps for 10 seconds each, ${filmCount * sampleCount} geometry samples, and ${routeCount} routes.`,
       decodesH264 ? "Chromium decoded both selected videos." : "This Chromium has no H.264 decoder.",
-      "Search, lazy loading, synchronization, rotation, playback, sections, pins, layers, PNG export, shared views, route carry, story links, and 320–1440px layouts passed.",
+      "Search, lazy loading, synchronization, rotation, playback, sections, pins, layers, model frames and readouts, PNG export, shared views, route carry, story links, and 320–1440px layouts passed.",
     );
   } finally {
     await browser.close();

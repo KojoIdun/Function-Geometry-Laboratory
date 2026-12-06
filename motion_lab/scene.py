@@ -53,6 +53,8 @@ class Study:
     camera: tuple[float, float] = (.72, .33)
     layer_labels: tuple[str, ...] = ()
     film_fit_to_lines: bool = False
+    body_turns: float | None = None
+    studio_readout: Callable[[float], tuple[str, dict[str, str]]] | None = None
 
 
 def normalized(points, study, extent):
@@ -117,6 +119,9 @@ def validate_study(study):
         raise ValueError("A study needs a stable ID and exactly four source axes")
     if not np.all(np.isfinite(study.scales)) or min(study.scales) <= 0:
         raise ValueError(f"{study.id} invalid display scale")
+    if study.body_turns is not None and (
+            not math.isfinite(study.body_turns) or len(set(study.scales)) != 1):
+        raise ValueError(f"{study.id}: body rotation needs a finite turn count and uniform display scales")
     extent = bounds(study)
     for phase in np.linspace(0, 1, 17):
         traces = study.make(float(phase))

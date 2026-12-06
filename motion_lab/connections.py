@@ -411,6 +411,31 @@ ROUTES.extend([
         ],
     },
     {
+        "id": "symmetry-in-a-moving-field",
+        "title": "When symmetry moves with a field",
+        "summary": "Start with a finite four-dimensional cage. Carry its symmetry into a continuous field, then compare two exact consequences of changing relative phase.",
+        "steps": [
+            {
+                "study": "rotating-24-cell",
+                "label": "Identify an orbit of equivalent vertices",
+                "observation": "The 24-cell sends every vertex to every other under a symmetry of the whole cage. The projection changes which of those relations remains visible.",
+                "action": "Pause and rotate a display plane while tracking the marked geometry. Carry this lens into the next study to see what a wave can assign to the same orbit.",
+            },
+            {
+                "study": "self-turning-24-cell",
+                "label": "Move the bright directions from a cell to its dual",
+                "observation": "The degree-six harmonic is invariant under the original 24-cell group. A simultaneous π/4 turn in XY and ZW exchanges the dual cages and reverses the harmonic. At a quarter beat, the density gains that exchange symmetry as its interference term vanishes.",
+                "action": "Choose an axis-aligned lens, switch to the body frame, then play from the beginning through the first half. Pause and add an orientation offset to explore the two motions independently.",
+            },
+            {
+                "study": "four-dimensional-wave-field",
+                "label": "Use a sign reversal to enforce a permanent node",
+                "observation": "In the two-packet wave the sign reversal under reflection constrains the whole amplitude at every time. The 24-cell field has an invariant ground component and an oscillating relative phase, producing a different evolution of zeros.",
+                "action": "Compare the stable w=0 section with the earlier field, whose dark directions change with the beat.",
+            },
+        ],
+    },
+    {
         "id": "zeros-of-fields",
         "title": "Three reasons a field can vanish",
         "summary": "Compare a zero enforced by odd reflection, a complex zero detected by winding, and a magnetic field that vanishes for a particular observer. Track which transformation defines each statement.",

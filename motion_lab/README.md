@@ -1,6 +1,6 @@
 # Hyperspace Motion Lab
 
-A branch of Function Geometry Laboratory for inspecting geometry through motion. Each of the 43 films is a 300-frame, 10-second H.264 render with linked projections of one sampled mathematical object. Fifteen connection routes offer specific comparisons across the collection. Every study has an 800-word or longer story beside its film and studio. The complete manuscript is available as `STORIES.md`. Open the offline archive and double-click `index.html`. It runs without a server, Python, WebGL, or an internet connection. Keep the `films`, `geometry`, and `stories` directories beside the page.
+A branch of Function Geometry Laboratory for inspecting geometry through motion. Each of the 44 films is a 300-frame, 10-second H.264 render with linked projections of one sampled mathematical object. Sixteen connection routes offer specific comparisons across the collection. Every study has an 800-word or longer story beside its film and studio. The complete manuscript is available as `STORIES.md`. Open the offline archive and double-click `index.html`. It runs without a server, Python, WebGL, or an internet connection. Keep the `films`, `geometry`, and `stories` directories beside the page.
 
 ## Build from source
 

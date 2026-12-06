@@ -34,3 +34,9 @@ The expanded Chromium regression independently checks all 2,562 geometry frames 
 - Error risk from treating a projection gap as a node. The source argument uses reflection oddness and direct evaluation. The display can collapse the normal direction, so the studio exercise uses a known normal and a fixed model time.
 - The first camera angle hid the gap near the poster frame. Rotated the scene and fit the film to its guides so rare faint samples no longer determine visual scale. The studio continues to include those samples.
 - The wave check compares the source formula to the Schrödinger and continuity equations and measures both half-space normalization and the incoherent contour level. The browser regression also checks its named layers and exact center section. Across the collection it checks 12,900 encoded frames and 2,623 studio snapshots.
+
+## Self-turning 24-cell
+
+- Added a continuous wave from the Gaussian and the lowest displayed nonconstant 24-cell harmonic. Its beat exchanges the brighter primal and dual directions. A laboratory rotation carries the two cages with it, and a separate lens maps the resulting field to three views.
+- Error risk from conflating the wave and its density. The density gains the duality symmetry at zero real interference. The complex amplitude still distinguishes the two directions. The exact identities come from the polynomial and spectral evolution, with visual corroboration at the sampled instants.
+- Error risk from undoing the camera in place of the physical rotation. The studio uses the inverse body transform on each sample before projection, including saved pins at different frames. Switching the projection lens keeps the chosen body-frame controls.

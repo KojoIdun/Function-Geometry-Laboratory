@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parent
 MODULES = (
     "dynamics", "topology", "functions", "spacetime", "fields", "exotic",
     "dynamics_expanded", "topology_expanded", "functions_expanded", "spacetime_expanded", "wave_field",
+    "self_turning",
 )
 STARTING_STUDY = "hopf-fibers"
 STUDIO_SAMPLES = 61
@@ -69,7 +70,8 @@ def encode_studio(study, extent):
     """Compact, discrete samples of the exact same timeline used by the film."""
     snapshots = []
     for frame in np.rint(np.linspace(0, FRAMES - 1, STUDIO_SAMPLES)).astype(int):
-        traces = study.make(float(frame) / (FRAMES - 1))
+        phase = float(frame) / (FRAMES - 1)
+        traces = study.make(phase)
         stride = max(1, math.ceil(sum(len(trace.points) for trace in traces) / 1650))
         packed = []
         for trace in traces:
@@ -83,7 +85,10 @@ def encode_studio(study, extent):
                 raise ValueError(f"{study.id}: studio quantization would overflow")
             payload = base64.b64encode(quantized.astype("<i2").tobytes()).decode("ascii")
             packed.append([trace.ink, trace.mode, round(trace.weight, 3), round(trace.opacity, 3), payload])
-        snapshots.append([int(frame), packed])
+        snapshot = [int(frame), packed]
+        if study.studio_readout:
+            snapshot.append(study.studio_readout(phase))
+        snapshots.append(snapshot)
     return snapshots
 
 
@@ -138,7 +143,8 @@ def build_record(study, output):
                 description=study.description, formula=study.formula,
                 invariant=study.invariant, scales=study.scales,
                 camera=study.camera, timing=video, samples=STUDIO_SAMPLES,
-                palette=colors, layerLabels=study.layer_labels, center=extent[0].tolist(), radius=extent[1],
+                palette=colors, layerLabels=study.layer_labels, bodyTurns=study.body_turns,
+                center=extent[0].tolist(), radius=extent[1],
                 studio=studio_asset.as_posix(), story=read_story(study, output))
 
 

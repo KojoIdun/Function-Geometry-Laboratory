@@ -128,6 +128,7 @@ class MotionStudio {
       "projection-time","projection-angle","projection-plane","projection-slice-depth",
       "projection-slice","studio-zoom","studio-grid","studio-perspective",
       "studio-axis","studio-thickness","studio-isolate",...PLANES.map(x=>"projection-"+x),
+      "studio-model-frame","studio-model-angle",
     ];
     for (const id of inputIds) el(id).addEventListener("input",()=>this.paint());
     this.time.addEventListener("input",()=>{if(this.playing) this.playhead=Number(this.time.value)});
@@ -183,6 +184,9 @@ class MotionStudio {
       this.pins=[];
       this.hover.clear();
       if(!carry) this.reset();
+      el("model-frame-controls").hidden=study.bodyTurns===null;
+      el("studio-model-frame").value="lab";
+      el("studio-model-angle").value=0;
       if(from!==null) this.time.value=keep(from/(299/30),0,1);
       if(snapshot) this.restore(snapshot);
       this.renderLayers();
@@ -216,7 +220,7 @@ class MotionStudio {
     const record=this.nearestRecord();
     if(!record) return null;
     if(this.current?.frame===record[0]) return this.current;
-    this.current={frame:record[0],traces:decodeTraces(record)};
+    this.current={frame:record[0],traces:decodeTraces(record),readout:record[2]};
     return this.current;
   }
   step(delta) {
@@ -333,7 +337,9 @@ class MotionStudio {
       z:Number(el("studio-zoom").value), g:el("studio-grid").checked, v:el("studio-perspective").checked,
       k:el("projection-slice").checked, d:Number(el("projection-slice-depth").value),
       n:Number(el("studio-axis").value), h:Number(el("studio-thickness").value),
-      i:el("studio-isolate").checked, m:this.layerMask};
+      i:el("studio-isolate").checked, m:this.layerMask,
+      b:this.study?.bodyTurns!=null&&el("studio-model-frame").value==="body",
+      j:Number(el("studio-model-angle").value)};
   }
   exportView() {
     return {...this.settings(),w:this.pins.map(pin=>[pin.frame,...pin.point])};
@@ -354,6 +360,10 @@ class MotionStudio {
     el("studio-axis").value=Math.round(validNumber(view.n,3,0,3));
     el("studio-thickness").value=validNumber(view.h,.055,.005,.2);
     el("studio-isolate").checked=view.i===true;
+    if(this.study.bodyTurns!==null) {
+      el("studio-model-frame").value=view.b===true?"body":"lab";
+      el("studio-model-angle").value=validNumber(view.j,0,-180,180);
+    }
     this.layerMask=Math.round(validNumber(view.m,31,0,31));
     this.pins=Array.isArray(view.w)?view.w.slice(0,2).filter(row=>Array.isArray(row)&&row.length===5
       &&row.every(Number.isFinite)&&row[0]>=0&&row[0]<=299&&row.slice(1).every(x=>Math.abs(x)<=1.2))
@@ -380,6 +390,14 @@ class MotionStudio {
     const pitch=this.study.camera[1]+this.orbit[1]+(settings.c==="film"?.16*Math.sin(t+.87):0);
     return {rotations:planeRotations(angles), camera:moveCamera(yaw,pitch)};
   }
+  modelTransform(frame,settings) {
+    if(this.study.bodyTurns===null) return null;
+    const angle=(settings.j/360-(settings.b ? this.study.bodyTurns*frame/299 : 0))*2*Math.PI;
+    if(!angle) return null;
+    const center=this.study.center.map(x=>x/this.study.radius);
+    const rotations=[[0,1,Math.cos(angle),Math.sin(angle)],[2,3,Math.cos(angle),Math.sin(angle)]];
+    return point=>rotatePoint(point.map((x,i)=>x+center[i]),rotations).map((x,i)=>x-center[i]);
+  }
   draw() {
     this.pending=false;
     if(!this.attached||!this.frames) return;
@@ -387,11 +405,16 @@ class MotionStudio {
     if(this.lastPaintFrame!==sample.frame) this.lastPaintFrame=sample.frame;
     const {camera,rotations}=this.orbitAndRotations(sample,settings);
     const shown=sample.traces.filter(trace=>settings.m&(1<<trace.ink));
-    const rotated=shown.map(trace=>({...trace,source:trace.points,
+    const place=this.modelTransform(sample.frame,settings);
+    const base=shown.map(trace=>({...trace,source:trace.points,points:place?trace.points.map(place):trace.points}));
+    const rotated=base.map(trace=>({...trace,
       points:trace.points.map(p=>rotatePoint(p,rotations))}));
     const sections=settings.k?sectionTraces(rotated,settings.n,settings.d/100,settings.h):[];
-    const base=shown.map(trace=>({...trace,source:trace.points}));
-    const pins=this.pins.map(pin=>({base:pin.point,turned:rotatePoint(pin.point,rotations)}));
+    const pins=this.pins.map(pin=>{
+      const pinTransform=this.modelTransform(pin.frame,settings);
+      const basePoint=pinTransform?pinTransform(pin.point):pin.point;
+      return {base:basePoint,turned:rotatePoint(basePoint,rotations)};
+    });
     const xy=moveCamera(.44,.91);
     const drop=([x,y])=>xy([x,y,0]);
     const fit=settings.z;
@@ -400,6 +423,15 @@ class MotionStudio {
     this.paintPanel("2d",settings.k&&settings.i?[]:rotated,sections,drop,settings,fit,pins.map(pin=>pin.turned));
     motionText("projection-time-label",(sample.frame/30).toFixed(2)+" s");
     motionText("projection-angle-label",settings.q+"° offset");
+    if(this.study.bodyTurns!==null) {
+      const turn=this.study.bodyTurns*360*sample.frame/299;
+      motionText("studio-model-angle-label",settings.j+"°");
+      motionText("studio-model-state",
+        `Lab turn ${turn.toFixed(1)}° in XY and ZW · ${settings.b?"body frame":"laboratory frame"}`);
+      const [label,values]=sample.readout??["",{}];
+      const measures=Object.entries(values).map(([name,value])=>`${name} ${value}`);
+      motionText("studio-model-readout",measures.length?[label,...measures].join(" · "):"");
+    }
     motionText("projection-slice-label",(settings.d/100).toFixed(2));
     for(let i=0;i<PLANES.length;i++) motionText("projection-"+PLANES[i]+"-label",settings.a[i]+"°");
     const sectionName=AXES[settings.n].toUpperCase()+"′";

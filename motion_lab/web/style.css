@@ -384,6 +384,20 @@ h1, h2, p, figure, dl, dd { margin: 0; }
   background: #142020;
 }
 .projection-controls { grid-template-columns: minmax(70px, 1fr) auto auto; padding-block: 8px; }
+.model-frame-controls {
+  display: grid;
+  grid-template-columns: minmax(145px, auto) minmax(105px, 1fr);
+  gap: 6px 12px;
+  align-items: end;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+}
+.model-state { grid-column: 1 / -1; color: var(--muted); font-size: .74rem; font-family: var(--mono); }
+@media (max-width: 500px) {
+  .model-frame-controls { grid-template-columns: minmax(0, 1fr); }
+}
 .projection-card canvas { touch-action: pan-y; cursor: grab; }
 .projection-card canvas.is-dragging { cursor: grabbing; }
 #plot-2d { cursor: crosshair; }

@@ -100,6 +100,24 @@
               <button id="projection-reset" type="button" class="button secondary">Reset view</button>
             </div>
 
+            <div id="model-frame-controls" class="model-frame-controls" role="group" aria-label="Model rotation controls" hidden>
+              <label class="select-field" for="studio-model-frame">Frame
+                <select id="studio-model-frame">
+                  <option value="lab">Laboratory</option>
+                  <option value="body">Body (co-rotating)</option>
+                </select>
+              </label>
+              <div class="slider-field">
+                <div class="slider-heading">
+                  <label for="studio-model-angle">Orientation offset</label>
+                  <output id="studio-model-angle-label" for="studio-model-angle">0°</output>
+                </div>
+                <input id="studio-model-angle" type="range" min="-180" max="180" step="1" value="0">
+              </div>
+              <output id="studio-model-state" class="model-state"></output>
+              <output id="studio-model-readout" class="model-state" aria-label="Sampled model measurements"></output>
+            </div>
+
             <div class="projection-grid">
               <figure class="projection-card projection-card-main">
                 <figcaption>Rotated 4D projection</figcaption>
