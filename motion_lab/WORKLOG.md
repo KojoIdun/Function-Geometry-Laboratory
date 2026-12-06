@@ -20,3 +20,17 @@
 - Regraded the scene palettes and accent strokes while keeping the original collection and interface. The 42 films were independently probed for 30 fps, 300 frames, 10 seconds, and portable H.264 encoding. The offline studio requests a single geometry file when a study is opened.
 
 The expanded Chromium regression independently checks all 2,562 geometry frames and the 42 encoded videos. It also covers lazy loading, cross-study lens carry, two pinned samples, arbitrary section normals, share links, actual PNG export, and layout widths from 320 to 1440 pixels.
+
+## Study manuscripts
+
+- Wrote 43 individual stories with exact consequences of the modeled equations, the interpretation of each display, a reproducible viewer investigation, and an extension. Distinct obligations include the orientation of inverse images in the harmonic caustic, the linking number in the torus-link example, and the convergence criterion for the FLRW event horizon.
+- Error risk from a convincing projection. The stories distinguish projected coincidences from source identifications and use conserved quantities, signs, degree, or algebraic arguments to justify the source claim.
+- Error risk from story and model drift. Keep the experiment instructions in the study manuscript, check axis names and parameters against the sampler, and re-run verification after modifying a model or studio control. The build rejects missing manuscripts, out-of-range length, and empty sections.
+- Prevented section navigation from overwriting a saved studio URL. Added direct story links and bundled the individual text and complete manuscript with the local viewer.
+
+## Four-dimensional wave field
+
+- Added an exact free Schrödinger solution across four spatial coordinates and an independent time. It joins the phase route and a new route on the origins of field zeros.
+- Error risk from treating a projection gap as a node. The source argument uses reflection oddness and direct evaluation. The display can collapse the normal direction, so the studio exercise uses a known normal and a fixed model time.
+- The first camera angle hid the gap near the poster frame. Rotated the scene and fit the film to its guides so rare faint samples no longer determine visual scale. The studio continues to include those samples.
+- The wave check compares the source formula to the Schrödinger and continuity equations and measures both half-space normalization and the incoherent contour level. The browser regression also checks its named layers and exact center section. Across the collection it checks 12,900 encoded frames and 2,623 studio snapshots.

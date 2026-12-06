@@ -51,6 +51,8 @@ class Study:
     make: Callable[[float], tuple[Trace, ...]]
     scales: tuple[float, float, float, float] = (1., 1., 1., 1.)
     camera: tuple[float, float] = (.72, .33)
+    layer_labels: tuple[str, ...] = ()
+    film_fit_to_lines: bool = False
 
 
 def normalized(points, study, extent):

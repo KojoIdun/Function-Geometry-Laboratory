@@ -523,3 +523,23 @@ h1, h2, p, figure, dl, dd { margin: 0; }
   .check-field, .lens-button, .study-search input, .route-stops button,
   .related-studies button, .studio-layers button, .studio-disclosure > summary { min-height: 44px; }
 }
+
+/* Long-form study notes stay within a comfortable reading measure. */
+#film-legend { list-style: none; margin: 12px 0 0; padding: 0; font-size: .8rem; color: var(--body); }
+#film-legend li { display: flex; align-items: center; gap: 8px; margin-block: 5px; }
+#film-legend li::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--layer-ink); }
+#open-story { margin-top: 16px; }
+.study-essay { margin-block: 30px 38px; }
+.study-essay details { border: 1px solid var(--line); border-radius: 8px; background: #101515; }
+.study-essay summary { cursor: pointer; color: var(--text); padding: 15px clamp(14px, 2.8vw, 34px); }
+.study-essay summary span:first-child { margin-left: 6px; font-weight: 630; }
+#story-word-count { float: right; color: var(--muted); font-size: .8rem; font-family: var(--mono); }
+.study-essay article { padding: 0 clamp(14px, 3vw, 42px) clamp(22px, 4vw, 48px); border-top: 1px solid var(--line); }
+.essay-heading { margin-block: 23px 15px; display: grid; gap: 12px; }
+.essay-heading h2 { font-family: var(--display); font-weight: 400; font-size: clamp(2.1rem, 4vw, 3.15rem); line-height: 1.05; }
+.essay-actions, #story-outline { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+#story-outline { gap: 9px 16px; margin-block: 15px 21px; padding-block: 13px; border-block: 1px solid var(--line); }
+#story-outline a { font-size: .88rem; color: #aef4e7; text-underline-offset: 3px; }
+.essay-prose { max-width: 73ch; color: var(--body); line-height: 1.75; overflow-wrap: anywhere; }
+.essay-prose h3 { color: var(--text); font-family: var(--display); font-size: 1.7rem; font-weight: 400; line-height: 1.2; margin: 26px 0 7px; scroll-margin-top: 10px; }
+.essay-prose p { margin: 0 0 12px; }

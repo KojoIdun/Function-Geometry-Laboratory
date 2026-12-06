@@ -7,14 +7,15 @@ const { chromium } = require("playwright");
 
 const dist = path.resolve(__dirname, process.argv[2] ?? "dist");
 const origin = "http://hyperspace-lab.test";
-const filmCount = 42;
-const routeCount = 14;
+const filmCount = 43;
+const routeCount = 15;
 const sampleCount = 61;
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
   ".jpg": "image/jpeg",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
   ".mp4": "video/mp4",
 };
 
@@ -220,6 +221,19 @@ async function run() {
     assert.equal(new Set(program.routes.map(route => route.id)).size, routeCount);
     assert.deepEqual(new Set(program.routes.flatMap(route => route.steps.map(step => step.study))),
       new Set(program.studies.map(study => study.id)));
+    const manuscript = readFileSync(path.join(dist, "STORIES.md"), "utf8");
+    for (const { id, title, story } of program.studies) {
+      assert.equal(story.asset, `stories/${id}.md`);
+      assert.ok(story.words >= 800 && story.words <= 920, id);
+      assert.ok(story.sections.length >= 4 && story.sections.every(section =>
+        section.title && section.paragraphs.length > 0), id);
+      assert.ok(manuscript.includes("\n## " + title + "\n"), id);
+      const file = readFileSync(path.join(dist, story.asset), "utf8");
+      for (const { title, paragraphs } of story.sections) {
+        assert.ok(file.includes("## " + title), id);
+        assert.ok(file.replace(/\s+/g, " ").includes(paragraphs[0]), id);
+      }
+    }
     verifyEncodedFilms(program);
     const cards = page.locator("#gallery .study-card");
     assert.equal(await cards.count(), filmCount);
@@ -241,6 +255,18 @@ async function run() {
     assert.equal(await page.locator("#film-download").getAttribute("download"), next.id + ".mp4");
     assert.equal(await page.locator("#film-video").getAttribute("poster"), `films/${next.id}.jpg`);
     if (decodesH264) await filmMetadata(page, next);
+    assert.equal(await page.locator("#study-story").getAttribute("open"), null);
+    await page.getByRole("button", { name: "Read the story" }).click();
+    assert.equal(await page.locator("#story-title").innerText(), next.title);
+    assert.equal(await page.locator("#story-word-count").innerText(), next.story.words + " words");
+    assert.equal(await page.locator("#story-outline a").count(), next.story.sections.length);
+    assert.equal(await page.locator("#story-body p").count(),
+      next.story.sections.flatMap(section => section.paragraphs).length);
+    const filmLink = page.url();
+    await page.locator("#story-outline a").last().click();
+    assert.equal(page.url(), filmLink, "The story outline changed the selected view link");
+    assert.equal(await page.locator("#story-download").getAttribute("href"), next.story.asset);
+    await page.locator("#study-story summary").click();
     await page.getByRole("button", { name: "All", exact: true }).click();
     assert.equal(await cards.count(), filmCount);
 
@@ -416,20 +442,43 @@ async function run() {
     assert.equal(await page.locator("#projection-angle").inputValue(), "31");
     assert.equal(await frameNumber(page), carriedSample);
 
+    const deepStory = program.studies.find(study => study.id === "four-dimensional-wave-field");
+    await page.goto(origin + "/index.html#" + deepStory.id + "/story");
+    await page.locator("#story-title").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#story-title").innerText(), deepStory.title);
+    assert.equal(await page.locator("#film-legend li").count(), 5);
+    assert.ok(deepStory.layerLabels.some(label => /incoherent/i.test(label)));
+    await page.getByRole("button", { name: "Investigate in the studio" }).click();
+    await waitForStudio(page);
+    assert.equal(await page.locator("#film-title").innerText(), deepStory.title);
+    assert.equal(await page.getByRole("checkbox", { name: /incoherent/i }).count(), 1);
+    await page.locator('[data-lens-preset="axis"]').click();
+    await setRange(page, "#projection-time", 0.51);
+    const waveFrame = await frameNumber(page);
+    const overlappingLobes = await canvasState(page);
+    await page.locator("#projection-plane").selectOption("xw");
+    await setRange(page, "#projection-angle", 90);
+    assert.equal(await frameNumber(page), waveFrame);
+    assert.notEqual((await canvasState(page))[0].hash, overlappingLobes[0].hash);
+    await page.locator('[data-lens-preset="axis"]').click();
+    await page.locator("#projection-slice").check();
+    await page.locator("#studio-isolate").check();
+    await nextPaint(page);
+    assert.match(await page.locator("#projection-status").innerText(), /W′ section at 0\.00 · [1-9]\d* marks/);
     for (const width of [320, 768, 1440]) {
       await page.setViewportSize({ width, height: 960 });
       for (const id of ["show-film", "show-projection"]) {
         await page.locator("#" + id).click();
         await nextPaint(page);
         const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-        assert.ok(fits, `Horizontal overflow at ${width}px in ${id}`);
+        assert.ok(fits, `Horizontal overflow at ${width}px in ${id} with the story open`);
       }
     }
     assert.deepEqual(errors, []);
     console.log(
       `Verified ${filmCount} films at 30 fps for 10 seconds each, ${filmCount * sampleCount} geometry samples, and ${routeCount} routes.`,
       decodesH264 ? "Chromium decoded both selected videos." : "This Chromium has no H.264 decoder.",
-      "Search, lazy loading, synchronization, rotation, playback, sections, pins, layers, PNG export, shared views, route carry, and 320–1440px layouts passed.",
+      "Search, lazy loading, synchronization, rotation, playback, sections, pins, layers, PNG export, shared views, route carry, story links, and 320–1440px layouts passed.",
     );
   } finally {
     await browser.close();

@@ -338,7 +338,13 @@ def _plot(draw,pane,study,extent,phase,traces,points,offsets,probe_index,grid,in
         if trace.mode=="line":
             _line_trace(draw,screen[run],depth[run],trace,pane,inks)
         elif trace.mode=="points":
-            _point_trace(draw,screen[run],depth[run],trace,pane,inks)
+            locations, layers = screen[run], depth[run]
+            if study.film_fit_to_lines:
+                inside = np.all(
+                    (locations >= [pane.left+8, pane.top+57])
+                    & (locations <= [pane.right-8, pane.bottom-19]), axis=1)
+                locations, layers = locations[inside], layers[inside]
+            _point_trace(draw,locations,layers,trace,pane,inks)
         else:
             raise ValueError(f"Unsupported trace mode {trace.mode!r} in {study.id}")
     _draw_probe(draw,witness,pane.main)
@@ -354,7 +360,9 @@ def _sized_panes(study,extent):
     """Use a fixed isotropic fit across each film, independent of its moments."""
     max_xy=np.zeros((len(PANES),2))
     for phase in np.linspace(0,1,13):
-        cloud=np.concatenate([trace.points for trace in study.make(float(phase))])
+        traces=study.make(float(phase))
+        guides=[trace.points for trace in traces if study.film_fit_to_lines and trace.mode=="line"]
+        cloud=np.concatenate(guides or [trace.points for trace in traces])
         yaw,pitch,_=pose(study,phase)
         for p,pane in enumerate(PANES):
             frame=project(cloud,study,extent,phase,view=pane.view)

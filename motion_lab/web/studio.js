@@ -311,7 +311,9 @@ class MotionStudio {
       const check=motionNode("input");
       check.type="checkbox";
       check.checked=Boolean(this.layerMask&(1<<index));
-      check.setAttribute("aria-label",`Color layer ${index+1}`);
+      const name=this.study.layerLabels[index]??`Color layer ${index+1}`;
+      check.setAttribute("aria-label",name);
+      label.title=name;
       check.addEventListener("change",()=>{
         this.layerMask=check.checked?this.layerMask|(1<<index):this.layerMask&~(1<<index);
         this.paint();

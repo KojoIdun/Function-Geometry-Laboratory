@@ -27,7 +27,7 @@ from .scene import FPS, FRAMES, SECONDS, INKS, normalized, palette, validate_stu
 ROOT = Path(__file__).resolve().parent
 MODULES = (
     "dynamics", "topology", "functions", "spacetime", "fields", "exotic",
-    "dynamics_expanded", "topology_expanded", "functions_expanded", "spacetime_expanded",
+    "dynamics_expanded", "topology_expanded", "functions_expanded", "spacetime_expanded", "wave_field",
 )
 STARTING_STUDY = "hopf-fibers"
 STUDIO_SAMPLES = 61
@@ -87,8 +87,39 @@ def encode_studio(study, extent):
     return snapshots
 
 
+def read_story(study, output):
+    """Convert the limited authored format into plain, safe presentation data."""
+    asset = Path("stories") / f"{study.id}.md"
+    source = ROOT / asset
+    if not source.is_file():
+        raise ValueError(f"{study.id}: missing study story")
+    manuscript = source.read_text(encoding="utf-8").strip()
+    sections = []
+    for block in re.split(r"\n\s*\n", manuscript):
+        if block.startswith("# "):
+            continue
+        if block.startswith("## "):
+            sections.append(dict(title=block.removeprefix("## ").strip(), paragraphs=[]))
+        else:
+            if not sections:
+                raise ValueError(f"{study.id}: start the story with a section heading")
+            sections[-1]["paragraphs"].append(" ".join(block.split()))
+    body = " ".join(p for section in sections for p in section["paragraphs"])
+    words = len(re.findall(r"\b\w+(?:[’'-]\w+)*\b", body))
+    if not 800 <= words <= 920 or not 4 <= len(sections) <= 7:
+        raise ValueError(f"{study.id}: expected a roughly 800-word story in 4–7 sections, got {words} words in {len(sections)} sections")
+    if any(not section["paragraphs"] for section in sections):
+        raise ValueError(f"{study.id}: empty story section")
+    (output / asset.parent).mkdir(exist_ok=True)
+    (output / asset).write_text(manuscript+"\n", encoding="utf-8")
+    return dict(asset=asset.as_posix(), words=words, sections=sections)
+
+
 def build_record(study, output):
     extent = validate_study(study)
+    colors = palette(study.category)
+    if study.layer_labels and len(study.layer_labels) != len(colors):
+        raise ValueError(f"{study.id}: expected one name for each color layer")
     video = verify_video(output / "films" / f"{study.id}.mp4")
     poster = output / "films" / f"{study.id}.jpg"
     if not poster.is_file() or not poster.stat().st_size:
@@ -107,8 +138,8 @@ def build_record(study, output):
                 description=study.description, formula=study.formula,
                 invariant=study.invariant, scales=study.scales,
                 camera=study.camera, timing=video, samples=STUDIO_SAMPLES,
-                palette=palette(study.category), center=extent[0].tolist(), radius=extent[1],
-                studio=studio_asset.as_posix())
+                palette=colors, layerLabels=study.layer_labels, center=extent[0].tolist(), radius=extent[1],
+                studio=studio_asset.as_posix(), story=read_story(study, output))
 
 
 def render_one(study_id, output):
@@ -156,15 +187,25 @@ def write_site(studies, output):
             lines.extend([f"{number}. **{titles[step['study']]}**. {step['observation']} {step['action']}"])
         lines.append("")
     (output / "ROUTES.md").write_text("\n".join(lines).rstrip()+"\n")
+    manuscript = ["# Behind the motion", "",
+                  f"The {len(records)} study stories from Hyperspace Motion Lab.", ""]
+    for record in records:
+        manuscript.extend([f"## {record['title']}", ""])
+        for section in record["story"]["sections"]:
+            manuscript.extend([f"### {section['title']}", ""])
+            for paragraph in section["paragraphs"]:
+                manuscript.extend([paragraph, ""])
+    (output / "STORIES.md").write_text("\n".join(manuscript).rstrip()+"\n", encoding="utf-8")
     report = {
         "curatedStudies": len(records),
         "connectionRoutes": len(routes),
+        "studyStories": [{"id": record["id"], "words": record["story"]["words"]} for record in records],
         "encodedFrames": sum(record["timing"]["frames"] for record in records),
         "studies": [{"id": record["id"], **record["timing"]} for record in records],
     }
     (output / "timing.json").write_text(json.dumps(report, indent=2) + "\n")
     with zipfile.ZipFile(output / "hyperspace-motion-lab-offline.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in ("index.html", "DESIGN.md", "WORKLOG.md", "ROUTES.md", "timing.json"):
+        for name in ("index.html", "DESIGN.md", "WORKLOG.md", "ROUTES.md", "STORIES.md", "timing.json"):
             archive.write(output / name, Path("Hyperspace Motion Lab") / name)
         for study in studies:
             for suffix in (".mp4", ".jpg", "-art.jpg"):
@@ -172,12 +213,14 @@ def write_site(studies, output):
                 archive.write(output / name, Path("Hyperspace Motion Lab") / name, compress_type=zipfile.ZIP_STORED)
             name = f"geometry/{study.id}.js"
             archive.write(output / name, Path("Hyperspace Motion Lab") / name)
+            name = f"stories/{study.id}.md"
+            archive.write(output / name, Path("Hyperspace Motion Lab") / name)
         archive.writestr("Hyperspace Motion Lab/START.txt",
                          "Open index.html in Safari, Chrome, or Firefox. Keep the films folder with the page. "
                          "Each downloaded film is a 10-second H.264 video at 30 frames per second. "
                          "The projection studio uses canvas and sampled geometry without a server or Python.\n")
     with zipfile.ZipFile(output / "hyperspace-motion-lab-source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        source = sorted(ROOT.glob("*.py")) + sorted((ROOT / "web").iterdir())
+        source = sorted(ROOT.glob("*.py")) + sorted((ROOT / "web").iterdir()) + sorted((ROOT / "stories").glob("*.md"))
         source += [ROOT / name for name in ("README.md", "DESIGN.md", "WORKLOG.md", "requirements.txt", "check-browser.cjs")]
         for file in source:
             if file.is_file():

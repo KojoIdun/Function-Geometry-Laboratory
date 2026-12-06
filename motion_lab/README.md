@@ -1,6 +1,6 @@
 # Hyperspace Motion Lab
 
-A branch of Function Geometry Laboratory for inspecting geometry through motion. Each of the 42 films is a 300-frame, 10-second H.264 render with linked projections of one sampled mathematical object. Fourteen connection routes offer specific comparisons across the collection. Open the offline archive and double-click `index.html`. It runs without a server, Python, WebGL, or an internet connection. Keep the `films` directory beside the page.
+A branch of Function Geometry Laboratory for inspecting geometry through motion. Each of the 43 films is a 300-frame, 10-second H.264 render with linked projections of one sampled mathematical object. Fifteen connection routes offer specific comparisons across the collection. Every study has an 800-word or longer story beside its film and studio. The complete manuscript is available as `STORIES.md`. Open the offline archive and double-click `index.html`. It runs without a server, Python, WebGL, or an internet connection. Keep the `films`, `geometry`, and `stories` directories beside the page.
 
 ## Build from source
 
@@ -18,5 +18,7 @@ The bundled films use H.264/yuv420p for Intel MacBook playback. A browser with C
 ## Build a new study
 
 A study declares four coordinates, a deterministic sampler, the source camera orientation, a mathematical relationship, and an invariant or observation. A trace is a batch of points or a polyline. Add related studies in a module listed in `build.py`. The film and the interactive studio derive their points from that same sampler.
+
+Add `stories/STUDY_ID.md` with four to seven sections and 800–920 words of body text. Ground the derivation in the model actually rendered. Explain what moving the lens can reveal, what the encoded samples can check, and what the proof requires. Give the reader a studio experiment they can carry out, including how to find a useful pair of samples or orient the section.
 
 Read [the design and validation notes](DESIGN.md) for the meaning of motion, normalization, shadows, and sections. Browser regression checks live in `check-browser.cjs`. Run them with a Playwright-equipped Node.js environment and Chromium available on PATH at `/usr/bin/chromium` or via `CHROMIUM_PATH`.

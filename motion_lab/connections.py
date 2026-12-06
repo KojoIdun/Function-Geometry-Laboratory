@@ -385,6 +385,12 @@ ROUTES.extend([
                 "action": "Examine the encounter of the wave packets from two lenses at the same time. Then move time forward to distinguish a new field configuration from a newly exposed amplitude component.",
             },
             {
+                "study": "four-dimensional-wave-field",
+                "label": "Erase an entire three-dimensional set through phase",
+                "observation": "The free four-coordinate wave is odd under w↦−w. Its probability density is even and exactly zero on w=0 at every model time. The interference term distinguishes this field from an incoherent mixture.",
+                "action": "Turn an X–W lens from 0° to 90° at fixed model time. Then take the axis-aligned W′=0 section to identify the nodal set without relying on the shadow.",
+            },
+            {
                 "study": "talbot-revival",
                 "label": "Return all integer modal phases",
                 "observation": "At t=2π, exp(−in²t)=1 for every integer n. At π the phase equals (−1)ⁿ, a half-circle shift. The revival comes from the arithmetic of the exact dispersion multiplier.",
@@ -401,6 +407,31 @@ ROUTES.extend([
                 "label": "Wind once around a place where phase is undefined",
                 "observation": "On the three-sphere the complex function z₁²+z₂³ vanishes on a trefoil. A small positively oriented meridian about a regular zero has phase winding one. Along the zero curve itself the phase is undefined.",
                 "action": "Inspect the colored phase samples on a meridian, then move it along the knot. Distinguish this spatial winding from the global time-dependent phase changes in the wave studies.",
+            },
+        ],
+    },
+    {
+        "id": "zeros-of-fields",
+        "title": "Three reasons a field can vanish",
+        "summary": "Compare a zero enforced by odd reflection, a complex zero detected by winding, and a magnetic field that vanishes for a particular observer. Track which transformation defines each statement.",
+        "steps": [
+            {
+                "study": "four-dimensional-wave-field",
+                "label": "Find the fixed set of an odd reflection",
+                "observation": "The free Schrödinger evolution commutes with reflection in w, and the initial state is odd. At any fixed point of the reflection the complex value equals its own negative. This forces a three-dimensional node.",
+                "action": "At fixed time align the W′=0 slice with the reflection plane. Tilt the lens and track the same plane, then advance model time to see the nearby probability bands change.",
+            },
+            {
+                "study": "trefoil-phase-vortex",
+                "label": "Encircle a zero with a phase winding",
+                "observation": "On S³ the simultaneous zero of two independent real components traces a curve. A small positively oriented meridian has winding one. The local codimension is two, compared with codimension one for the reflected wave.",
+                "action": "Follow the phase around a colored meridian. Compare this loop with crossing the nodal hyperplane of the earlier study.",
+            },
+            {
+                "study": "crossed-field-purification",
+                "label": "Find a cancellation tied to an observer",
+                "observation": "Both E and B describe parts of the same electromagnetic tensor in an inertial frame. An appropriate boost sends B to zero in the electric-dominated perpendicular case and leaves E²−B² positive.",
+                "action": "Keep the camera fixed and advance the physical boost toward cancellation. Compare that physical control with the display rotation used to expose the first zero.",
             },
         ],
     },

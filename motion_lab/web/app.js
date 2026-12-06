@@ -26,7 +26,7 @@ function viewInfo() {
   const query=new URLSearchParams(params);
   let snapshot=null;
   try {snapshot=JSON.parse(query.get("v")??"null")} catch {}
-  return {study:byId.get(id),studio:section==="studio",snapshot,
+  return {study:byId.get(id),studio:section==="studio",story:section==="story",snapshot,
     route:routeById.get(query.get("route")),step:Number.parseInt(query.get("step")??"0",10)};
 }
 function writeURL(study,mode, snapshot=null,route=null,step=0) {
@@ -62,6 +62,13 @@ function select(study,{mode=studio,play=false,carry=false,snapshot=null}={}) {
     motionText("film-invariant",study.invariant);
     const gain=study.scales.every(n=>n===study.scales[0])?"":` · display scales ${study.scales.join(" / ")}`;
     motionText("film-axes",study.axes.join(" · ")+gain);
+    const legend=el("film-legend");
+    legend.hidden=!study.layerLabels.length;
+    legend.replaceChildren(...study.layerLabels.map((name,i)=>{
+      const item=motionNode("li",name);
+      item.style.setProperty("--layer-ink",study.palette[i]);
+      return item;
+    }));
     video.pause();
     video.src=`films/${study.id}.mp4`;
     video.poster=`films/${study.id}.jpg`;
@@ -70,9 +77,40 @@ function select(study,{mode=studio,play=false,carry=false,snapshot=null}={}) {
     el("film-download").download=`${study.id}.mp4`;
     updateCardSelection();
     renderRelated();
+    renderStory();
   }
   setMode(mode,false,{carry,snapshot});
   if(play&&!mode) video.play().catch(()=>{});
+}
+function renderStory() {
+  const story=active.story;
+  el("study-story").open=false;
+  motionText("story-title",active.title);
+  motionText("story-word-count",`${story.words} words`);
+  const link=el("story-download");
+  link.href=story.asset;
+  link.download=active.id+"-story.md";
+  el("story-body").replaceChildren(...story.sections.map(({title,paragraphs},i)=>{
+    const section=motionNode("section");
+    const heading=motionNode("h3",title);
+    heading.id="essay-section-"+i;
+    section.append(heading,...paragraphs.map(paragraph=>motionNode("p",paragraph)));
+    return section;
+  }));
+  el("story-outline").replaceChildren(...story.sections.map(({title},i)=>{
+    const anchor=motionNode("a",title);
+    anchor.href="#essay-section-"+i;
+    anchor.addEventListener("click",event=>{
+      event.preventDefault();
+      el("essay-section-"+i).scrollIntoView({block:"start"});
+    });
+    return anchor;
+  }));
+}
+function openStory() {
+  const story=el("study-story");
+  story.open=true;
+  story.scrollIntoView({block:"start"});
 }
 function runStudy(study,{mode=studio,play=false,carry=false,route=null,step=0,scroll=true}={}) {
   const snapshot=carry&&studio?instrument.settings():null;
@@ -92,7 +130,7 @@ function renderGallery() {
   const gallery=el("gallery");
   gallery.replaceChildren();
   const matches=program.studies.filter(study=>(category==="All"||study.category===category)&&
-    (!query||`${study.title} ${study.subtitle} ${study.category} ${study.description} ${study.formula}`.toLowerCase().includes(query)));
+    (!query||`${study.title} ${study.subtitle} ${study.category} ${study.description} ${study.formula} ${study.story.sections.map(section=>section.title).join(" ")}`.toLowerCase().includes(query)));
   for(const study of matches) {
     const button=motionNode("button",undefined,"study-card");
     button.type="button";
@@ -233,6 +271,7 @@ function readLocation() {
     renderRoute();
   }
   select(entry?.study??byId.get(program.starting),{mode:entry?.studio??false,snapshot:entry?.snapshot});
+  if(entry?.story) requestAnimationFrame(openStory);
 }
 async function copyView() {
   if(!studio) return;
@@ -268,6 +307,14 @@ el("film-replay").addEventListener("click",()=>{
   video.play().catch(()=>{});
 });
 el("study-search").addEventListener("input",renderGallery);
+el("open-story").addEventListener("click",openStory);
+el("story-studio").addEventListener("click",()=>{
+  if(!studio) {
+    writeURL(active,true);
+    setMode(true,true);
+  }
+  el("main").scrollIntoView({block:"start"});
+});
 el("studio-copy-view").addEventListener("click",copyView);
 window.addEventListener("hashchange",readLocation);
 enableOfflineBundle(el("offline-download"),program.studies);

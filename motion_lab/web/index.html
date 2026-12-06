@@ -214,12 +214,32 @@
               <dd id="film-axes"></dd>
             </div>
           </dl>
+          <ul id="film-legend" aria-label="Color legend" hidden></ul>
+          <button id="open-story" type="button" class="button secondary" aria-controls="study-story">Read the story</button>
           <section class="related-panel" aria-labelledby="related-title">
             <h2 id="related-title">Connected studies</h2>
             <div id="related-studies" class="related-studies"></div>
           </section>
         </article>
       </div>
+    </section>
+
+    <section class="study-essay" aria-label="Story behind the selected study">
+      <details id="study-story">
+        <summary><span>Behind the motion</span><span id="story-word-count"></span></summary>
+        <article aria-labelledby="story-title">
+          <header class="essay-heading">
+            <h2 id="story-title"></h2>
+            <div class="essay-actions">
+              <button id="story-studio" class="button secondary" type="button">Investigate in the studio</button>
+              <a id="story-download" class="button secondary" download>Download this story</a>
+              <a href="STORIES.md" class="button secondary" download>Download all stories</a>
+            </div>
+          </header>
+          <nav id="story-outline" aria-label="Story sections"></nav>
+          <div id="story-body" class="essay-prose"></div>
+        </article>
+      </details>
     </section>
 
     <section id="catalog" class="catalog" aria-labelledby="catalog-title">
